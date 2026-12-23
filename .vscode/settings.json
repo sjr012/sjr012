@@ -12,9 +12,12 @@
         "FECHADA",
         "fechar",
         "Funcionario",
+        "jsonwebtoken",
         "listar",
         "Ordem",
         "ordens",
-        "Servico"
+        "projectlombok",
+        "Servico",
+        "springframework"
     ]
 }

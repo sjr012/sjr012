@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import QRCode from "qrcode";
@@ -25,14 +25,7 @@ function OrdemDetalhe() {
     const darkMode =
         localStorage.getItem("tema") === "dark";
 
-    useEffect(() => {
-        carregarOrdem();
-        carregarAnexos();
-        carregarHistorico();
-    }, []);
-
-    const carregarOrdem = async () => {
-
+    const carregarOrdem = useCallback(async () => {
         const response = await apiFetch(
             `${API_URL}/ordens/${id}`,
             {
@@ -47,10 +40,9 @@ function OrdemDetalhe() {
         const data = await response.json();
 
         setOrdem(data);
-    };
+    }, [id]);
 
-    const carregarAnexos = async () => {
-
+    const carregarAnexos = useCallback(async () => {
         const response = await apiFetch(
             `${API_URL}/anexos/ordem/${id}`,
             {
@@ -65,9 +57,9 @@ function OrdemDetalhe() {
         const data = await response.json();
 
         setAnexos(data);
-    };
+    }, [id]);
 
-    const carregarHistorico = async () => {
+    const carregarHistorico = useCallback(async () => {
         try {
             const response = await fetch(`${API_URL}/ordens/${id}/historico`, {
                 headers: getAuthHeaders()
@@ -85,7 +77,13 @@ function OrdemDetalhe() {
         } catch (error) {
             toast.error("Erro ao carregar histórico.");
         }
-    };
+    }, [id]);
+
+    useEffect(() => {
+        carregarOrdem();
+        carregarHistorico();
+        carregarAnexos();
+    }, [carregarOrdem, carregarHistorico, carregarAnexos]);
 
     const visualizarAnexo = async (anexo) => {
         const response = await apiFetch(`${API_URL}/anexos/download/${anexo.id}`);

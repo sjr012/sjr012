@@ -1,12 +1,177 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import useTheme from "../hooks/useTheme";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import API_URL, { getAuthHeaders } from "../services/api";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import QRCode from "qrcode";
 import Swal from "sweetalert2";
+import { GLASS_STYLES, GLASS_TOKENS, SYSTEC_COLORS } from "../styles/theme";
+
+// ============ ICONES SVG ============
+const Icons = {
+    Users: () => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+    ),
+    UserCog: () => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <circle cx="18.5" cy="18.5" r="4"></circle>
+            <path d="M21.5 18.5a4 4 0 0 1-4 4"></path>
+        </svg>
+    ),
+    Tool: () => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+        </svg>
+    ),
+    Check: () => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+    ),
+    AlertTriangle: () => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+    ),
+    Clock: () => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+    ),
+    Package: () => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 1 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+        </svg>
+    ),
+    ChevronLeft: () => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+    ),
+    ChevronRight: () => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+    ),
+    Sun: () => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="23"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+    ),
+    Moon: () => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+    ),
+    Logout: ({ color = "currentColor" }) => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+        </svg>
+    ),
+    FileText: () => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="16" y2="17"></line>
+            <line x1="8" y1="13" x2="8" y2="17"></line>
+            <line x1="12" y1="13" x2="12" y2="17"></line>
+        </svg>
+    ),
+    Eye: () => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+    ),
+    Download: () => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+    ),
+    ChevronLeft: () => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+    ),
+    ChevronRight: () => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+    ),
+    Edit: () => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 4 1 1 4-4-4-4z"></path>
+        </svg>
+    ),
+    Trash: () => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        </svg>
+    ),
+    Search: () => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+    ),
+    Filter: () => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polygon points="22 3 2 3 10 12.46 10 19.14 2.5 21.66 1.5 21.66 2.5 3.34 10 12.46 10 21.14 22 21 10 12.46"></polygon>
+        </svg>
+    ),
+    Plus: () => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+    ),
+    Times: () => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+    ),
+    Paperclip: () => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21.44 11.05a.75.75 0 0 1 0 1.06l-5.23 5.23a.75.75 0 0 1-1.06 0L3.53 10.28a.75.75 0 0 1 0-1.06l5.23-5.23a.75.75 0 0 1 1.06 0l8.73 8.73a.75.75 0 0 1 0 1.06z"></path>
+            <path d="M5.27 15.28a.75.75 0 0 1 0-1.06l3.72-3.72a.75.75 0 0 1 1.06 0l3.5 3.5a.75.75 0 0 1-1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0z"></path>
+        </svg>
+    ),
+    Chevron: (direction) => (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            {direction === "left" && <polyline points="15 18 9 12 15 6"></polyline>}
+            {direction === "right" && <polyline points="9 18 15 12 9 6"></polyline>}
+        </svg>
+    ),
+};
 
 function Ordens() {
 
@@ -43,23 +208,7 @@ function Ordens() {
 
     const itensPorPagina = 5;
 
-    useEffect(() => {
-        const status = searchParams.get("status");
-
-        if (status) {
-            setFiltroStatus(status);
-        }
-    }, [searchParams]);
-
-    useEffect(() => {
-        carregarDados();
-    }, [paginaAtual]);
-
-    useEffect(() => {
-        setPaginaAtual(1);
-    }, [busca, filtroStatus]);
-
-    const carregarDados = async () => {
+    const carregarDados = useCallback(async () => {
         setLoading(true);
         const usuario = JSON.parse(localStorage.getItem("usuario"));
 
@@ -118,45 +267,60 @@ function Ordens() {
         finally {
             setLoading(false);
         }
-    };
+    }, [paginaAtual]);
 
-    const obterEstiloStatus = (status) => {
-        switch (status) {
-            case "ABERTA":
-                return { background: "#0d6efd", color: "#fff" };
+    useEffect(() => {
+        const status = searchParams.get("status");
 
-            case "EM_ANDAMENTO":
-                return { background: "#fd7e14", color: "#fff" };
-
-            case "AGUARDANDO_PECA":
-                return { background: "#6f42c1", color: "#fff" };
-
-            case "FINALIZADA":
-                return { background: "#198754", color: "#fff" };
-
-            case "ENTREGUE":
-                return { background: "#20c997", color: "#fff" };
-
-            case "CANCELADA":
-                return { background: "#dc3545", color: "#fff" };
-
-            case "FECHADA":
-                return { background: "#6c757d", color: "#fff" };
-
-            default:
-                return { background: "#6c757d", color: "#fff" };
+        if (status) {
+            setFiltroStatus(status);
         }
-    };
+    }, [searchParams]);
 
-    const styles = {
-        actionButtons: {
-            display: "flex",
-            flexWrap: "wrap",
-            gap: "8px",
+    useEffect(() => {
+        carregarDados();
+    }, [carregarDados]);
+
+    useEffect(() => {
+        setPaginaAtual(1);
+    }, [busca, filtroStatus]);
+
+// ============ STATUS CONFIG ============
+const STATUS_CONFIG = {
+    ABERTA: { label: "Aberta", color: "#0D6EFD", bg: "rgba(13, 110, 253, 0.1)", border: "rgba(13, 110, 253, 0.2)", icon: Icons.AlertTriangle },
+    EM_ANDAMENTO: { label: "Em andamento", color: "#FD7E14", bg: "rgba(253, 126, 20, 0.1)", border: "rgba(253, 126, 20, 0.2)", icon: Icons.Clock },
+    AGUARDANDO_PECA: { label: "Aguardando peça", color: "#6F42C1", bg: "rgba(111, 66, 193, 0.1)", border: "rgba(111, 66, 193, 0.2)", icon: Icons.Package },
+    FINALIZADA: { label: "Finalizada", color: "#198754", bg: "rgba(25, 135, 84, 0.1)", border: "rgba(25, 135, 84, 0.2)", icon: Icons.Check },
+    ENTREGUE: { label: "Entregue", color: "#20C997", bg: "rgba(32, 201, 151, 0.1)", border: "rgba(32, 201, 151, 0.2)", icon: Icons.Check },
+    CANCELADA: { label: "Cancelada", color: "#DC3545", bg: "rgba(220, 53, 69, 0.1)", border: "rgba(220, 53, 69, 0.2)", icon: Icons.AlertTriangle },
+    FECHADA: { label: "Fechada", color: "#6C757D", bg: "rgba(108, 117, 125, 0.1)", border: "rgba(108, 117, 125, 0.2)", icon: Icons.Check },
+};
+
+const STATUS_ABERTOS = ["ABERTA", "EM_ANDAMENTO", "AGUARDANDO_PECA"];
+const STATUS_FECHADOS = ["FECHADA", "FINALIZADA", "ENTREGUE"];
+
+const StatusBadge = ({ status, theme }) => {
+    const cfg = STATUS_CONFIG[status] || STATUS_CONFIG.FECHADA;
+    return (
+        <span style={{
+            display: "inline-flex",
             alignItems: "center",
-            justifyContent: "center"
-        }
-    };
+            padding: "6px 12px",
+            borderRadius: GLASS_TOKENS.radius.full,
+            fontSize: "11px",
+            fontWeight: 600,
+            background: cfg.bg,
+            color: cfg.color,
+            border: `1px solid ${cfg.border}`,
+            whiteSpace: "nowrap",
+        }}>
+            {cfg.label}
+        </span>
+    );
+};
+
+const STATUS_ABERTOS = ["ABERTA", "EM_ANDAMENTO", "AGUARDANDO_PECA"];
+const STATUS_FECHADOS = ["FECHADA", "FINALIZADA", "ENTREGUE"];
 
     const salvarOrdem = async () => {
 
@@ -272,16 +436,6 @@ function Ordens() {
         } finally {
             setExcluindoId(null);
         }
-    };
-
-    const fecharOrdem = async (id) => {
-        await fetch(`${API_URL}/ordens/${id}/fechar`, {
-            method: "PUT",
-            headers: getAuthHeaders()
-        });
-
-        toast.success("Ordem de serviço fechada com sucesso!");
-        carregarDados();
     };
 
     const atualizarStatus = async (id, status) => {
@@ -680,32 +834,12 @@ function Ordens() {
     const isAdmin = usuarioLogado?.tipo === "ADMIN";
 
     const formatarStatus = (status) => {
-        switch (status) {
-            case "ABERTA":
-                return "Aberta";
-
-            case "EM_ANDAMENTO":
-                return "Em andamento";
-
-            case "AGUARDANDO_PECA":
-                return "Aguardando peça";
-
-            case "FINALIZADA":
-                return "Finalizada";
-
-            case "ENTREGUE":
-                return "Entregue";
-
-            case "CANCELADA":
-                return "Cancelada";
-
-            case "FECHADA":
-                return "Fechada";
-
-            default:
-                return status;
-        }
+        const cfg = STATUS_CONFIG[status] || STATUS_CONFIG.FECHADA;
+        return cfg.label;
     };
+
+    const STATUS_ABERTOS = ["ABERTA", "EM_ANDAMENTO", "AGUARDANDO_PECA"];
+    const STATUS_FECHADOS = ["FECHADA", "FINALIZADA", "ENTREGUE"];
 
     const ordensFiltradas = ordens
         .filter((ordem) => {
@@ -727,23 +861,22 @@ function Ordens() {
     return (
 
         <div>
-            <h1>Ordens de Serviço</h1>
 
             {isAdmin && (
-                <section style={theme.panel}>
-                    <h2>
+                <div style={GLASS_STYLES.card(theme.dark)}>
+                    <h2 style={{ margin: "0 0 20px", fontSize: "18px", fontWeight: 600, color: theme.colors.text }}>
                         {editando ? "Editar Ordem" : "Nova Ordem"}
                     </h2>
 
                     <input
-                        style={theme.input}
+                        style={GLASS_STYLES.input(theme.dark)}
                         placeholder="Descrição do problema"
                         value={descricao}
                         onChange={(e) => setDescricao(e.target.value)}
                     />
 
                     <select
-                        style={theme.input}
+                        style={GLASS_STYLES.input(theme.dark)}
                         value={clienteId}
                         onChange={(e) => setClienteId(e.target.value)}
                     >
@@ -757,7 +890,7 @@ function Ordens() {
                     </select>
 
                     <select
-                        style={theme.input}
+                        style={GLASS_STYLES.input(theme.dark)}
                         value={funcionarioId}
                         onChange={(e) => setFuncionarioId(e.target.value)}
                     >
@@ -772,7 +905,7 @@ function Ordens() {
 
                     <button
                         style={{
-                            ...theme.button,
+                            ...GLASS_STYLES.button.primary(theme.dark),
                             opacity: salvando ? 0.7 : 1,
                             cursor: salvando ? "not-allowed" : "pointer"
                         }}
@@ -789,8 +922,7 @@ function Ordens() {
                     {editando && (
                         <button
                             style={{
-                                ...theme.button,
-                                background: "#6c757d",
+                                ...GLASS_STYLES.button.secondary(theme.dark),
                                 marginTop: "10px"
                             }}
                             onClick={cancelarEdicao}
@@ -798,11 +930,11 @@ function Ordens() {
                             Cancelar Edição
                         </button>
                     )}
-                </section>
+                </div>
             )}
 
-            <section style={theme.panel}>
-                <h2>Ordens Cadastradas</h2>
+            <div style={GLASS_STYLES.card(theme.dark)}>
+                <h2 style={{ margin: "0 0 20px", fontSize: "18px", fontWeight: 600, color: theme.colors.text }}>Ordens Cadastradas</h2>
                 <div
                     style={{
                         display: "flex",
@@ -813,7 +945,7 @@ function Ordens() {
                 >
                     <input
                         style={{
-                            ...theme.input,
+                            ...GLASS_STYLES.input(theme.dark),
                             flex: "1",
                             minWidth: "220px"
                         }}
@@ -824,7 +956,7 @@ function Ordens() {
 
                     <select
                         style={{
-                            ...theme.input,
+                            ...GLASS_STYLES.input(theme.dark),
                             maxWidth: "220px"
                         }}
                         value={filtroStatus}
@@ -859,90 +991,41 @@ function Ordens() {
                 {ordens.length === 0 ? (
                     <p>Nenhuma ordem cadastrada.</p>
                 ) : (
+                {ordens.length === 0 ? (
+                    <EmptyState icon={<Icons.FileText />} title="Nenhuma ordem cadastrada" desc="Comece criando sua primeira ordem de serviço." theme={theme} />
+                ) : (
                     <div style={{ overflowX: "auto" }}>
-                        <table
-                            style={{
-                                ...theme.table,
-                                minWidth: "1200px"
-                            }}
-                        >
+                        <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: 0 }}>
                             <thead>
                                 <tr>
-                                    <th style={theme.th}>ID</th>
-
-                                    <th style={theme.th}>Descrição</th>
-
-                                    <th
-                                        style={{
-                                            ...theme.th,
-                                            minWidth: "160px"
-                                        }}
-                                    >
-                                        Status
-                                    </th>
-
-                                    <th style={theme.th}>Cliente</th>
-
-                                    <th style={theme.th}>Funcionário</th>
-
-                                    <th style={theme.th}>Abertura</th>
-
-                                    <th style={theme.th}>Fechamento</th>
-
-                                    <th style={theme.th}>Ação</th>
+                                    <th style={{ ...GLASS_STYLES.table.header(theme.dark), padding: "14px 16px", textAlign: "left" }}>ID</th>
+                                    <th style={{ ...GLASS_STYLES.table.header(theme.dark), padding: "14px 16px", textAlign: "left" }}>Descrição</th>
+                                    <th style={{ ...GLASS_STYLES.table.header(theme.dark), padding: "14px 16px", textAlign: "left", minWidth: "160px" }}>Status</th>
+                                    <th style={{ ...GLASS_STYLES.table.header(theme.dark), padding: "14px 16px", textAlign: "left" }}>Cliente</th>
+                                    <th style={{ ...GLASS_STYLES.table.header(theme.dark), padding: "14px 16px", textAlign: "left" }}>Funcionário</th>
+                                    <th style={{ ...GLASS_STYLES.table.header(theme.dark), padding: "14px 16px", textAlign: "left" }}>Abertura</th>
+                                    <th style={{ ...GLASS_STYLES.table.header(theme.dark), padding: "14px 16px", textAlign: "left" }}>Fechamento</th>
+                                    <th style={{ ...GLASS_STYLES.table.header(theme.dark), padding: "14px 16px", textAlign: "left" }}>Ação</th>
                                 </tr>
                             </thead>
-
                             <tbody>
                                 {ordensFiltradas.map((ordem) => (
-                                    <tr key={ordem.id}>
-
-                                        <td style={theme.td}>
-                                            {ordem.id}
+                                    <tr key={ordem.id} style={GLASS_STYLES.table.row(theme.dark)}>
+                                        <td style={{ ...GLASS_STYLES.table.row(theme.dark), padding: "14px 16px" }}>
+                                            <span style={{ fontFamily: "monospace", fontSize: "13px", fontWeight: 600, color: theme.colors.primary }}>#{ordem.id}</span>
                                         </td>
-
-                                        <td style={theme.td}>
+                                        <td style={{ ...GLASS_STYLES.table.row, padding: "14px 16px", maxWidth: "300px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                             {ordem.descricao}
                                         </td>
-
-                                        <td style={theme.td}>
-                                            <span
-                                                style={{
-                                                    ...obterEstiloStatus(ordem.status),
-                                                    padding: "8px 16px",
-                                                    borderRadius: "999px",
-                                                    fontWeight: "bold",
-                                                    fontSize: "12px",
-                                                    display: "inline-block",
-                                                    whiteSpace: "nowrap",
-                                                    textAlign: "center",
-                                                    minWidth: "120px"
-                                                }}
-                                            >
-                                                {formatarStatus(ordem.status)}
-                                            </span>
+                                        <td style={{ ...GLASS_STYLES.table.row(theme.dark), padding: "14px 16px" }}>
+                                            <StatusBadge status={ordem.status} theme={theme} />
                                         </td>
-
-                                        <td style={theme.td}>
-                                            {ordem.cliente?.nome}
+                                        <td style={{ ...GLASS_STYLES.table.row, padding: "14px 16px" }}>{ordem.cliente?.nome || "—"}</td>
+                                        <td style={{ ...GLASS_STYLES.table.row, padding: "14px 16px" }}>{ordem.funcionario?.nome || "—"}</td>
+                                        <td style={{ ...GLASS_STYLES.table.row, padding: "14px 16px", color: theme.colors.textMuted, fontSize: "13px" }}>
+                                            {ordem.dataAbertura ? new Date(ordem.dataAbertura).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—"}
                                         </td>
-
-                                        <td style={theme.td}>
-                                            {ordem.funcionario?.nome}
-                                        </td>
-
-                                        <td style={theme.td}>
-                                            {formatarDataHora(ordem.dataAbertura)}
-                                        </td>
-
-                                        <td style={theme.td}>
-                                            {ordem.dataFechamento
-                                                ? formatarDataHora(ordem.dataFechamento)
-                                                : "Em aberto"}
-                                        </td>
-
-                                        <td style={theme.td}>
-                                            <div style={styles.actionButtons}>
+                                        <td style={{ ...GLASS_STYLES.table.row, padding: "14px 16px" }}>
 
                                                 <button
                                                     style={theme.smallButton}

@@ -1,0 +1,710 @@
+/* eslint-disable no-dupe-keys */
+import { useEffect, useState, useMemo } from "react";
+import {
+    BarChart,
+    Bar,
+    PieChart,
+    Pie,
+    Cell,
+    Tooltip,
+    XAxis,
+    YAxis,
+    CartesianGrid,
+    ResponsiveContainer
+} from "recharts";
+
+import API_URL, {
+    apiFetch
+} from "../services/api";
+
+import { useNavigate } from "react-router-dom";
+import useTheme from "../hooks/useTheme";
+import { GLASS_STYLES, GLASS_TOKENS, SYSTEC_COLORS } from "../styles/theme";
+
+function Dashboard() {
+    const navigate = useNavigate();
+    const theme = useTheme();
+
+    const [loading, setLoading] = useState(false);
+    const [clientes, setClientes] = useState([]);
+    const [funcionarios, setFuncionarios] = useState([]);
+    const [ordens, setOrdens] = useState([]);
+
+    useEffect(() => {
+        carregarDados();
+    }, []);
+
+    const carregarDados = async () => {
+        setLoading(true);
+        try {
+            const usuario = JSON.parse(localStorage.getItem("usuario"));
+            if (usuario?.tipo === "ADMIN") {
+                const [ordensRes, clientesRes, funcionariosRes] = await Promise.all([
+                    apiFetch(`${API_URL}/ordens?page=0&size=100`),
+                    apiFetch(`${API_URL}/clientes`),
+                    apiFetch(`${API_URL}/funcionarios`),
+                ]);
+                if (ordensRes.ok) { const data = await ordensRes.json(); setOrdens(data.content || []); }
+                if (clientesRes.ok) { setClientes(await clientesRes.json()); }
+                if (funcionariosRes.ok) { setFuncionarios(await funcionariosRes.json()); }
+            } else {
+                const ordensRes = await apiFetch(`${API_URL}/ordens`);
+                if (ordensRes.ok) { const data = await ordensRes.json(); setOrdens(data.content || []); }
+            }
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const statusConfig = useMemo(() => ({
+        ABERTA: { label: "Aberta", color: "#0D6EFD", bg: "rgba(13, 110, 253, 0.1)", border: "rgba(13, 110, 253, 0.2)", icon: "●" },
+        EM_ANDAMENTO: { label: "Em andamento", color: "#FD7E14", bg: "rgba(253, 126, 20, 0.1)", border: "rgba(253, 126, 20, 0.2)", icon: "●" },
+        AGUARDANDO_PECA: { label: "Aguardando peça", color: "#6F42C1", bg: "rgba(111, 66, 193, 0.1)", border: "rgba(111, 66, 193, 0.2)", icon: "●" },
+        FINALIZADA: { label: "Finalizada", color: "#198754", bg: "rgba(25, 135, 84, 0.1)", border: "rgba(25, 135, 84, 0.2)", icon: "●" },
+        ENTREGUE: { label: "Entregue", color: "#20C997", bg: "rgba(32, 201, 151, 0.1)", border: "rgba(32, 201, 151, 0.2)", icon: "●" },
+        CANCELADA: { label: "Cancelada", color: "#DC3545", bg: "rgba(220, 53, 69, 0.1)", border: "rgba(220, 53, 69, 0.2)", icon: "●" },
+        FECHADA: { label: "Fechada", color: "#6C757D", bg: "rgba(108, 117, 125, 0.1)", border: "rgba(108, 117, 125, 0.2)", icon: "●" },
+    }), []);
+
+    const contarStatus = (status) => ordens.filter((o) => o.status === status).length;
+
+    const kpis = useMemo(() => [
+        { key: "clientes", label: "Clientes", value: clientes.length, icon: "👥", trend: "+2%", trendColor: SYSTEC_COLORS.neon },
+        { key: "funcionarios", label: "Funcionários", value: funcionarios.length, icon: "👨‍🔧", trend: "+1%", trendColor: SYSTEC_COLORS.accent },
+        { key: "abertas", label: "OS Abertas", value: ordens.filter(o => ["ABERTA", "EM_ANDAMENTO", "AGUARDANDO_PECA"].includes(o.status)).length, icon: "🔧", trend: null, trendColor: SYSTEC_COLORS.neon },
+        { key: "finalizadas", label: "OS Finalizadas", value: ordens.filter(o => ["FINALIZADA", "ENTREGUE", "FECHADA"].includes(o.status)).length, icon: "✅", trend: "+5%", trendColor: "#198754" },
+    ], [clientes.length, funcionarios.length, ordens]);
+
+    const statusCards = useMemo(() => Object.entries(statusConfig)
+        .map(([key, cfg]) => ({ key, ...cfg, count: ordens.filter((o) => o.status === key).length }))
+        .filter(c => c.count > 0 || ["ABERTA", "EM_ANDAMENTO", "FINALIZADA"].includes(c.key))
+    , [ordens, statusConfig]);
+
+    const dadosFuncionarios = useMemo(() => funcionarios.map(f => ({
+        nome: f.nome,
+        total: ordens.filter(o => o.funcionario?.id === f.id).length,
+    })).filter(f => f.total > 0), [funcionarios, ordens]);
+
+    const dadosMensais = useMemo(() => {
+        const meses = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+        const mapa = {};
+        ordens.forEach(o => { if (!o.dataAbertura) return; const m = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"][new Date(o.dataAbertura).getMonth()]; mapa[m] = (mapa[m] || 0) + 1; });
+        return Object.entries(mapa).map(([mes, total]) => ({ mes, total }));
+    }, [ordens]);
+
+    const calcularDiasAberta = (data) => {
+        if (!data) return 0;
+        return Math.floor((Date.now() - new Date(data).getTime()) / (1000 * 60 * 60 * 24));
+    };
+
+    const alertasOrdens = useMemo(() => ordens
+        .filter(o => ["ABERTA", "EM_ANDAMENTO", "AGUARDANDO_PECA"].includes(o.status))
+        .map(o => ({ ...o, diasAberta: calcularDiasAberta(o.dataAbertura) }))
+        .filter(o => o.diasAberta >= 7 || o.status === "AGUARDANDO_PECA")
+        .sort((a, b) => b.diasAberta - a.diasAberta)
+        .slice(0, 5), [ordens]);
+
+    const totalOrdens = ordens.length;
+    const ordensFechadas = ordens.filter(o => ["FINALIZADA", "ENTREGUE", "FECHADA"].includes(o.status)).length;
+    const percentualFechadas = totalOrdens === 0 ? 0 : Math.round((ordens.filter(o => ["FINALIZADA", "ENTREGUE", "FECHADA"].includes(o.status)).length / totalOrdens) * 100);
+
+    if (loading) {
+        return (
+            <div style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                minHeight: "300px",
+                color: theme.colors.textMuted,
+            }}>
+                <div className="glass-spinner" />
+            </div>
+        );
+    }
+
+    const glass = theme.glass;
+    const cardHoverStyle = { ...GLASS_STYLES.card(theme.dark), ...GLASS_STYLES.cardHover };
+
+    const statusBadge = (status) => {
+        const cfg = statusConfig[status] || statusConfig.FECHADA;
+        return (
+            <span style={{
+                display: "inline-flex",
+                alignItems: "center",
+                padding: "6px 12px",
+                borderRadius: GLASS_TOKENS.radius.full,
+                fontSize: "11px",
+                fontWeight: 600,
+                background: cfg.bg,
+                color: cfg.color,
+                border: `1px solid ${cfg.border}`,
+                whiteSpace: "nowrap",
+            }}>
+                {cfg.label}
+            </span>
+        );
+    };
+
+    const glassContainerStyle = useMemo(() => ({
+        minHeight: "100vh",
+        backgroundImage: theme.layout.bg,
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundAttachment: "fixed",
+        padding: "24px",
+    }, [theme.layout.bg]);
+
+    const glassCardHover = useMemo(() => ({
+        ...GLASS_STYLES.card(theme.dark),
+        boxShadow: theme.dark
+            ? "0 16px 48px rgba(8,27,143,0.45), 0 0 0 1px rgba(255,255,255,0.08) inset, 0 2px 0 rgba(255,255,255,0.15) inset"
+            : "0 16px 48px rgba(8,27,143,0.25), 0 0 0 1px rgba(255,255,255,0.1) inset, 0 2px 0 rgba(255,255,255,0.3) inset",
+    }, [theme.dark]);
+
+    // Helper para criar cards com hover usando estado local
+    const GlassCard = ({ children, hover = true, ...props }) => {
+        const [isHovered, setIsHovered] = useState(false);
+        const hoverShadow = theme.dark
+            ? "0 16px 48px rgba(8,27,143,0.45), 0 0 0 1px rgba(255,255,255,0.08) inset, 0 2px 0 rgba(255,255,255,0.15) inset"
+            : "0 16px 48px rgba(8,27,143,0.25), 0 0 0 1px rgba(255,255,255,0.1) inset, 0 2px 0 rgba(255,255,255,0.3) inset";
+        const style = isHovered ? { ...props.style, boxShadow: hoverShadow } : props.style;
+        return (
+            <div
+                {...props}
+                style={style}
+                onMouseEnter={() => setIsHovered(true)}
+                onMouseLeave={() => setIsHovered(false)}
+            >
+                {children}
+            </div>
+        );
+    };
+
+    return (
+        <div style={{
+            minHeight: "100vh",
+            backgroundImage: theme.layout.bg,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            backgroundAttachment: "fixed",
+            padding: "24px",
+        }}>
+            <div className="glass-animate-in">
+                {/* Header */}
+                <div style={{ marginBottom: "32px" }}>
+                    <h1 style={{
+                        margin: "0 0 8px",
+                        fontSize: "32px",
+                        fontWeight: 700,
+                        color: theme.colors.text,
+                        letterSpacing: "-0.02em",
+                        background: `linear-gradient(135deg, ${theme.colors.neon}, ${theme.colors.accent})`,
+                        WebkitBackgroundClip: "text",
+                        WebkitTextFillColor: "transparent",
+                        backgroundClip: "text",
+                    }}>Dashboard</h1>
+                    <p style={{
+                        margin: 0,
+                        fontSize: "16px",
+                        color: theme.colors.textMuted,
+                        fontWeight: 400,
+                    }}>Visão geral das ordens de serviço e indicadores de desempenho</p>
+                </div>
+
+                {/* KPIs Grid */}
+                <section style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+                    gap: "20px",
+                    marginBottom: "28px",
+                }} aria-label="Indicadores principais">
+                    {kpis.map((kpi) => (
+                        <div
+                            key={kpi.key}
+                            style={{
+                                ...GLASS_STYLES.card(theme.dark),
+                                position: "relative",
+                                overflow: "hidden",
+                                display: "flex",
+                                flexDirection: "column",
+                                transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
+                            }}
+                            onMouseEnter={(e) => e.currentTarget.style.boxShadow = theme.dark
+                                ? "0 16px 48px rgba(8,27,143,0.45), 0 0 0 1px rgba(255,255,255,0.08) inset, 0 2px 0 rgba(255,255,255,0.15) inset"
+                                : "0 16px 48px rgba(8,27,143,0.25), 0 0 0 1px rgba(255,255,255,0.1) inset, 0 2px 0 rgba(255,255,255,0.3) inset"
+                            }
+                            onMouseLeave={(e) => e.currentTarget.style.boxShadow = theme.dark
+                                ? "0 8px 32px rgba(8,27,143,0.4), 0 0 0 1px rgba(255,255,255,0.05) inset, 0 1px 0 rgba(255,255,255,0.1) inset"
+                                : "0 8px 32px rgba(8,27,143,0.35), 0 0 0 1px rgba(255,255,255,0.08) inset, 0 1px 0 rgba(255,255,255,0.25) inset"
+                            }
+                        >
+                            <div style={{
+                                width: "44px",
+                                height: "44px",
+                                borderRadius: "12px",
+                                background: `linear-gradient(135deg, ${kpi.trendColor}22, ${kpi.trendColor}44)`,
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                fontSize: "22px",
+                                marginBottom: "16px",
+                            }}>{kpi.icon}</div>
+                            <div style={{ fontSize: "13px", fontWeight: 500, color: theme.colors.textMuted, marginBottom: "4px" }}>
+                                {kpi.label}
+                            </div>
+                            <div style={{
+                                fontSize: "36px",
+                                fontWeight: 700,
+                                color: theme.colors.text,
+                                letterSpacing: "-0.02em",
+                                lineHeight: 1,
+                                marginBottom: kpi.trend ? "8px" : 0,
+                            }}>{kpi.value}</div>
+                            {kpi.trend && (
+                                <div style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "4px",
+                                    padding: "4px 10px",
+                                    borderRadius: GLASS_TOKENS.radius.full,
+                                    fontSize: "11px",
+                                    fontWeight: 600,
+                                    background: `${kpi.trendColor}22`,
+                                    color: kpi.trendColor,
+                                    border: `1px solid ${kpi.trendColor}44`,
+                                }}>
+                                    <span>▲</span> {kpi.trend} vs mês anterior
+                                </div>
+                            )}
+                        </div>
+                    ))}
+                </section>
+
+                {/* Status Cards Grid */}
+                <section style={{ marginBottom: "28px" }} aria-label="Ordens por status">
+                    <div style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                        gap: "16px",
+                    }}>
+                        {statusCards.map((s) => (
+                            <button
+                                key={s.key}
+                                onClick={() => navigate(`/ordens?status=${s.key}`)}
+                                style={{
+                                    ...GLASS_STYLES.card(theme.dark),
+                                    textAlign: "left",
+                                    cursor: "pointer",
+                                    borderLeft: `4px solid ${s.color}`,
+                                    transition: "all 0.2s ease",
+                                }}
+                                onMouseEnter={(e) => e.currentTarget.style.transform = "translateY(-2px)"}
+                                onMouseLeave={(e) => e.currentTarget.style.transform = "translateY(0)"}
+                                aria-label={`${s.count} ordens ${s.label.toLowerCase()}`}
+                            >
+                                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
+                                    <span style={{ fontSize: "22px" }}>{s.icon}</span>
+                                    <span style={{
+                                        padding: "4px 10px",
+                                        borderRadius: GLASS_TOKENS.radius.full,
+                                        fontSize: "10px",
+                                        fontWeight: 600,
+                                        background: s.bg,
+                                        color: s.color,
+                                        border: `1px solid ${s.border}`,
+                                    }}>{s.count}</span>
+                                </div>
+                                <div style={{ fontSize: "13px", fontWeight: 500, color: theme.colors.textMuted, marginBottom: "4px" }}>
+                                    {s.label}
+                                </div>
+                                <div style={{
+                                    fontSize: "28px",
+                                    fontWeight: 700,
+                                    color: theme.colors.text,
+                                    letterSpacing: "-0.02em",
+                                }}>{s.count}</div>
+                            </button>
+                        ))}
+                    </div>
+                </section>
+
+                {/* Charts Grid */}
+                <section style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(420px, 1fr))",
+                    gap: "20px",
+                    marginBottom: "28px",
+                }} aria-label="Gráficos">
+                    {/* Status Pie */}
+                    <div style={GLASS_STYLES.card(theme.dark)}>
+                        <h2 style={{ margin: "0 0 20px", fontSize: "18px", fontWeight: 600, color: theme.colors.text }}>
+                            Ordens por Status
+                        </h2>
+                        <ResponsiveContainer width="100%" height={280}>
+                            <PieChart>
+                                <Pie
+                                    data={Object.entries(statusConfig)
+                                        .map(([key, cfg]) => ({ name: cfg.label, value: ordens.filter(o => o.status === key).length, color: cfg.color }))
+                                        .filter(d => d.value > 0)
+                                    }
+                                    dataKey="value"
+                                    nameKey="name"
+                                    cx="50%"
+                                    cy="50%"
+                                    innerRadius={70}
+                                    outerRadius={100}
+                                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                                    labelLine={false}
+                                >
+                                    {Object.entries(statusConfig)
+                                        .filter(([k]) => ordens.filter(o => o.status === k).length > 0)
+                                        .map(([key, cfg], index) => (
+                                            <Cell key={key} fill={cfg.color} />
+                                        ))}
+                                </Pie>
+                                <Tooltip
+                                    contentStyle={{
+                                        ...GLASS_STYLES.toast,
+                                        padding: "12px 16px"
+                                    }}
+                                    formatter={(value, name) => [value, name]}
+                                />
+                            </PieChart>
+                        </ResponsiveContainer>
+                    </div>
+
+                    {/* Funcionários Bar */}
+                    <div style={GLASS_STYLES.card(theme.dark)}>
+                        <h2 style={{ margin: "0 0 20px", fontSize: "18px", fontWeight: 600, color: theme.colors.text }}>
+                            Ordens por Funcionário
+                        </h2>
+                        <ResponsiveContainer width="100%" height={280}>
+                            <BarChart data={dadosFuncionarios.length ? dadosFuncionarios : [{ nome: "Sem dados", total: 0 }]}>
+                                <CartesianGrid strokeDasharray="3 3" stroke={theme.colors.borderSubtle} />
+                                <XAxis
+                                    dataKey="nome"
+                                    tick={{ fill: theme.colors.textMuted, fontSize: 11 }}
+                                    axisLine={{ stroke: theme.colors.borderSubtle }}
+                                />
+                                <YAxis
+                                    allowDecimals={false}
+                                    tick={{ fill: theme.colors.textMuted, fontSize: 11 }}
+                                    axisLine={{ stroke: theme.colors.borderSubtle }}
+                                />
+                                <Tooltip contentStyle={glassStyle(GLASS_STYLES.toast, { padding: "12px 16px" })} />
+                                <Bar
+                                    dataKey="total"
+                                    fill={`url(#barGradient)`}
+                                    radius={[6, 6, 0, 0]}
+                                    maxBarWidth={48}
+                                >
+                                    {dadosFuncionarios.map((_, index) => (
+                                        <Cell key={index} fill={`rgba(39, 194, 255, ${0.4 + index * 0.1})`} />
+                                    ))}
+                                </Bar>
+                                <defs>
+                                    <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stopColor={SYSTEC_COLORS.neon} stopOpacity={0.9} />
+                                        <stop offset="100%" stopColor={SYSTEC_COLORS.medium} stopOpacity={0.5} />
+                                    </linearGradient>
+                                </defs>
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </div>
+
+                    {/* Mensal Bar */}
+                    <div style={GLASS_STYLES.card(theme.dark)}>
+                        <h2 style={{ margin: "0 0 20px", fontSize: "18px", fontWeight: 600, color: theme.colors.text }}>
+                            Evolução Mensal
+                        </h2>
+                        <ResponsiveContainer width="100%" height={280}>
+                            <BarChart data={dadosMensais.length ? dadosMensais : [{ mes: "—", total: 0 }]}>
+                                <CartesianGrid strokeDasharray="3 3" stroke={theme.colors.borderSubtle} />
+                                <XAxis
+                                    dataKey="mes"
+                                    tick={{ fill: theme.colors.textMuted, fontSize: 11 }}
+                                    axisLine={{ stroke: theme.colors.borderSubtle }}
+                                />
+                                <YAxis
+                                    allowDecimals={false}
+                                    tick={{ fill: theme.colors.textMuted, fontSize: 11 }}
+                                    axisLine={{ stroke: theme.colors.borderSubtle }}
+                                />
+                                <Tooltip contentStyle={{ ...GLASS_STYLES.toast, padding: "12px 16px" }} />
+                                <Bar
+                                    dataKey="total"
+                                    fill={`url(#monthGradient)`}
+                                    radius={[6, 6, 0, 0]}
+                                    maxBarWidth={56}
+                                />
+                                <defs>
+                                    <linearGradient id="monthGradient" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stopColor={SYSTEC_COLORS.accent} stopOpacity={0.8} />
+                                        <stop offset="100%" stopColor={SYSTEC_COLORS.corporate} stopOpacity={0.4} />
+                                    </linearGradient>
+                                </defs>
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </div>
+                </section>
+
+                {/* Alertas & Finalização */}
+                <section style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))",
+                    gap: "20px",
+                    marginBottom: "28px",
+                }}>
+                    {/* Alertas */}
+                    <div style={GLASS_STYLES.card(theme.dark)}>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px" }}>
+                            <h2 style={{ margin: 0, fontSize: "18px", fontWeight: 600, color: theme.colors.text }}>
+                                ⚠ Alertas ({alertasOrdens.length})
+                            </h2>
+                            {alertasOrdens.length > 0 && (
+                                <button
+                                    onClick={() => navigate("/ordens?alertas=true")}
+                                    style={{
+                                        ...GLASS_STYLES.button.ghost(theme.dark),
+                                        fontSize: "13px"
+                                    }}
+                                >
+                                    Ver todas
+                                </button>
+                            )}
+                        </div>
+                        {alertasOrdens.length === 0 ? (
+                            <div className="glass-empty" style={{ padding: "32px" }}>
+                                <div className="glass-empty-icon">✅</div>
+                                <div className="glass-empty-title">Nenhum alerta</div>
+                                <div className="glass-empty-desc">Todas as ordens estão dentro do prazo.</div>
+                            </div>
+                        ) : (
+                            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                                {alertasOrdens.map((ordem) => {
+                                    const severity = ordem.diasAberta >= 30 ? "danger" : ordem.diasAberta >= 15 ? "warning" : "info";
+                                    const severityColors = {
+                                        danger: { bg: "rgba(220, 53, 69, 0.1)", color: "#DC3545", border: "rgba(220, 53, 69, 0.2)" },
+                                        warning: { bg: "rgba(253, 126, 20, 0.1)", color: "#FD7E14", border: "rgba(253, 126, 20, 0.2)" },
+                                        info: { bg: "rgba(111, 66, 193, 0.1)", color: "#6F42C1", border: "rgba(111, 66, 193, 0.2)" },
+                                    };
+                                    const sc = severityColors[severity];
+                                    return (
+                                        <button
+                                            key={ordem.id}
+                                            onClick={() => navigate(`/ordens/${ordem.id}`)}
+                                            style={{
+                                                ...GLASS_STYLES.card(theme.dark),
+                                                padding: "14px",
+                                                marginBottom: "10px",
+                                                borderRadius: "12px",
+                                                textAlign: "left",
+                                                background: sc.bg,
+                                                border: `1px solid ${sc.border}`,
+                                                color: sc.color,
+                                                cursor: "pointer",
+                                                transition: "all 0.2s ease",
+                                            }}
+                                        >
+                                            <div style={{ display: "flex", alignItems: "flex-start", gap: "12px" }}>
+                                                <div style={{
+                                                    width: "36px",
+                                                    height: "36px",
+                                                    borderRadius: "10px",
+                                                    background: sc.color,
+                                                    display: "flex",
+                                                    alignItems: "center",
+                                                    justifyContent: "center",
+                                                    color: "#FFFFFF",
+                                                    fontSize: "16px",
+                                                    flexShrink: 0,
+                                                    boxShadow: `0 4px 12px ${sc.color}44`,
+                                                }}>
+                                                    {severity === "danger" ? "⚠" : severity === "warning" ? "⏳" : "📦"}
+                                                </div>
+                                                <div style={{ flex: 1, minWidth: 0 }}>
+                                                    <div style={{ fontWeight: 600, color: theme.colors.text, marginBottom: "2px" }}>
+                                                        OS #{ordem.id} — {ordem.cliente?.nome || "Cliente não informado"}
+                                                    </div>
+                                                    <div style={{ fontSize: "13px", color: theme.colors.textMuted }}>
+                                                        {statusConfig[ordem.status]?.label || ordem.status} há {ordem.diasAberta} dias
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Indicador de Finalização */}
+                    <div style={GLASS_STYLES.card(theme.dark)}>
+                        <h2 style={{ margin: "0 0 24px", fontSize: "18px", fontWeight: 600, color: theme.colors.text }}>
+                            Indicador de Finalização
+                        </h2>
+                        <div style={{ marginBottom: "20px" }}>
+                            <div style={{
+                                width: "100%",
+                                height: "16px",
+                                background: theme.colors.borderSubtle,
+                                borderRadius: "8px",
+                                overflow: "hidden",
+                                position: "relative",
+                            }}>
+                                <div style={{
+                                    width: `${percentualFechadas}%`,
+                                    height: "100%",
+                                    background: `linear-gradient(90deg, ${SYSTEC_COLORS.neon}, ${SYSTEC_COLORS.accent})`,
+                                    borderRadius: "8px",
+                                    transition: "width 0.6s cubic-bezier(0.4, 0, 0.2, 1)",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "flex-end",
+                                    paddingRight: "12px",
+                                    color: "#FFFFFF",
+                                    fontSize: "12px",
+                                    fontWeight: 600,
+                                }}>
+                                    {percentualFechadas}%
+                                </div>
+                            </div>
+                        </div>
+                        <div style={{
+                            display: "grid",
+                            gridTemplateColumns: "repeat(3, 1fr)",
+                            gap: "16px",
+                        }}>
+                            <div style={{ textAlign: "center", padding: "16px", background: theme.colors.bgHover, borderRadius: GLASS_TOKENS.radius.md, border: `1px solid ${theme.colors.borderSubtle}` }}>
+                                <div style={{ fontSize: "28px", fontWeight: 700, color: SYSTEC_COLORS.neon }}>{ordens.filter(o => ["FINALIZADA", "ENTREGUE", "FECHADA"].includes(o.status)).length}</div>
+                                <div style={{ fontSize: "13px", color: theme.colors.textMuted }}>Finalizadas</div>
+                            </div>
+                            <div style={{ textAlign: "center", padding: "16px", background: theme.colors.bgHover, borderRadius: GLASS_TOKENS.radius.md, border: `1px solid ${theme.colors.borderSubtle}` }}>
+                                <div style={{ fontSize: "28px", fontWeight: 700, color: SYSTEC_COLORS.accent }}>{ordens.length - ordens.filter(o => ["FINALIZADA", "ENTREGUE", "FECHADA"].includes(o.status)).length}</div>
+                                <div style={{ fontSize: "13px", color: theme.colors.textMuted }}>Em aberto</div>
+                            </div>
+                            <div style={{ textAlign: "center", padding: "16px", background: theme.colors.bgHover, borderRadius: GLASS_TOKENS.radius.md, border: `1px solid ${theme.colors.borderSubtle}` }}>
+                                <div style={{ fontSize: "28px", fontWeight: 700, color: theme.colors.text }}>{ordens.length}</div>
+                                <div style={{ fontSize: "13px", color: theme.colors.textMuted }}>Total</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                {/* Últimas Ordens */}
+                <div style={GLASS_STYLES.card(theme.dark)}>
+                    <h2 style={{ margin: "0 0 20px", fontSize: "18px", fontWeight: 600, color: theme.colors.text }}>
+                        Últimas Ordens de Serviço
+                    </h2>
+                    {ordens.length === 0 ? (
+                        <div className="glass-empty" style={{ padding: "48px" }}>
+                            <div className="glass-empty-icon">📋</div>
+                            <div className="glass-empty-title">Nenhuma ordem cadastrada</div>
+                            <div className="glass-empty-desc">Comece criando sua primeira ordem de serviço.</div>
+                        </div>
+                    ) : (
+                        <div style={{ overflowX: "auto" }}>
+                            <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: 0 }}>
+                                <thead>
+                                    <tr>
+                                        <th style={{ ...GLASS_STYLES.table.header, padding: "14px 16px", textAlign: "left" }}>ID</th>
+                                        <th style={{ ...GLASS_STYLES.table.header, padding: "14px 16px", textAlign: "left" }}>Descrição</th>
+                                        <th style={{ ...GLASS_STYLES.table.header, padding: "14px 16px", textAlign: "left", minWidth: "160px" }}>Status</th>
+                                        <th style={{ ...GLASS_STYLES.table.header, padding: "14px 16px", textAlign: "left" }}>Cliente</th>
+                                        <th style={{ ...GLASS_STYLES.table.header, padding: "14px 16px", textAlign: "left" }}>Funcionário</th>
+                                        <th style={{ ...GLASS_STYLES.table.header, padding: "14px 16px", textAlign: "left" }}>Abertura</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {ordens.slice(-5).reverse().map((ordem) => (
+                                        <tr key={ordem.id} style={GLASS_STYLES.table.row}>
+                                            <td style={{ ...GLASS_STYLES.table.row, padding: "14px 16px" }}>
+                                                <span style={{
+                                                    fontFamily: "monospace",
+                                                    fontSize: "13px",
+                                                    fontWeight: 600,
+                                                    color: theme.colors.primary,
+                                                }}>#{ordem.id}</span>
+                                            </td>
+                                            <td style={{ ...GLASS_STYLES.table.row, padding: "14px 16px", maxWidth: "300px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                                {ordem.descricao}
+                                            </td>
+                                            <td style={{ ...GLASS_STYLES.table.row, padding: "14px 16px" }}>
+                                                            <span
+                                                                style={{
+                                                                    display: "inline-flex",
+                                                                    alignItems: "center",
+                                                                    padding: "6px 12px",
+                                                                    borderRadius: "9999px",
+                                                                    fontSize: "11px",
+                                                                    fontWeight: 600,
+                                                                    background: (() => {
+                                                                        const cfg = {
+                                                                            ABERTA: { label: "Aberta", color: "#0D6EFD", bg: "rgba(13, 110, 253, 0.1)", border: "rgba(13, 110, 253, 0.2)" },
+                                                                            EM_ANDAMENTO: { label: "Em andamento", color: "#FD7E14", bg: "rgba(253, 126, 20, 0.1)", border: "rgba(253, 126, 20, 0.2)" },
+                                                                            AGUARDANDO_PECA: { label: "Aguardando peça", color: "#6F42C1", bg: "rgba(111, 66, 193, 0.1)", border: "rgba(111, 66, 193, 0.2)" },
+                                                                            FINALIZADA: { label: "Finalizada", color: "#198754", bg: "rgba(25, 135, 84, 0.1)", border: "rgba(25, 135, 84, 0.2)" },
+                                                                            ENTREGUE: { label: "Entregue", color: "#20C997", bg: "rgba(32, 201, 151, 0.1)", border: "rgba(32, 201, 151, 0.2)" },
+                                                                            CANCELADA: { label: "Cancelada", color: "#DC3545", bg: "rgba(220, 53, 69, 0.1)", border: "rgba(220, 53, 69, 0.2)" },
+                                                                            FECHADA: { label: "Fechada", color: "#6C757D", bg: "rgba(108, 117, 125, 0.1)", border: "rgba(108, 117, 125, 0.2)" },
+                                                                        };
+                                                                        return cfg[ordem.status] || cfg.FECHADA;
+                                                                    })().bg,
+                                                                    color: (() => {
+                                                                        const cfg = {
+                                                                            ABERTA: { label: "Aberta", color: "#0D6EFD", bg: "rgba(13, 110, 253, 0.1)", border: "rgba(13, 110, 253, 0.2)" },
+                                                                            EM_ANDAMENTO: { label: "Em andamento", color: "#FD7E14", bg: "rgba(253, 126, 20, 0.1)", border: "rgba(253, 126, 20, 0.2)" },
+                                                                            AGUARDANDO_PECA: { label: "Aguardando peça", color: "#6F42C1", bg: "rgba(111, 66, 193, 0.1)", border: "rgba(111, 66, 193, 0.2)" },
+                                                                            FINALIZADA: { label: "Finalizada", color: "#198754", bg: "rgba(25, 135, 84, 0.1)", border: "rgba(25, 135, 84, 0.2)" },
+                                                                            ENTREGUE: { label: "Entregue", color: "#20C997", bg: "rgba(32, 201, 151, 0.1)", border: "rgba(32, 201, 151, 0.2)" },
+                                                                            CANCELADA: { label: "Cancelada", color: "#DC3545", bg: "rgba(220, 53, 69, 0.1)", border: "rgba(220, 53, 69, 0.2)" },
+                                                                            FECHADA: { label: "Fechada", color: "#6C757D", bg: "rgba(108, 117, 125, 0.1)", border: "rgba(108, 117, 125, 0.2)" },
+                                                                        };
+                                                                        return cfg[ordem.status] || cfg.FECHADA;
+                                                                    })().color,
+                                                                    border: `1px solid ${(() => {
+                                                                        const cfg = {
+                                                                            ABERTA: { label: "Aberta", color: "#0D6EFD", bg: "rgba(13, 110, 253, 0.1)", border: "rgba(13, 110, 253, 0.2)" },
+                                                                            EM_ANDAMENTO: { label: "Em andamento", color: "#FD7E14", bg: "rgba(253, 126, 20, 0.1)", border: "rgba(253, 126, 20, 0.2)" },
+                                                                            AGUARDANDO_PECA: { label: "Aguardando peça", color: "#6F42C1", bg: "rgba(111, 66, 193, 0.1)", border: "rgba(111, 66, 193, 0.2)" },
+                                                                            FINALIZADA: { label: "Finalizada", color: "#198754", bg: "rgba(25, 135, 84, 0.1)", border: "rgba(25, 135, 84, 0.2)" },
+                                                                            ENTREGUE: { label: "Entregue", color: "#20C997", bg: "rgba(32, 201, 151, 0.1)", border: "rgba(32, 201, 151, 0.2)" },
+                                                                            CANCELADA: { label: "Cancelada", color: "#DC3545", bg: "rgba(220, 53, 69, 0.1)", border: "rgba(220, 53, 69, 0.2)" },
+                                                                            FECHADA: { label: "Fechada", color: "#6C757D", bg: "rgba(108, 117, 125, 0.1)", border: "rgba(108, 117, 125, 0.2)" },
+                                                                        };
+                                                                        return cfg[ordem.status] || cfg.FECHADA;
+                                                                    })().border}`,
+                                                                    whiteSpace: "nowrap",
+                                                                }}>
+                                                                {(() => {
+                                                                    const cfg = {
+                                                                        ABERTA: { label: "Aberta", color: "#0D6EFD", bg: "rgba(13, 110, 253, 0.1)", border: "rgba(13, 110, 253, 0.2)" },
+                                                                        EM_ANDAMENTO: { label: "Em andamento", color: "#FD7E14", bg: "rgba(253, 126, 20, 0.1)", border: "rgba(253, 126, 20, 0.2)" },
+                                                                        AGUARDANDO_PECA: { label: "Aguardando peça", color: "#6F42C1", bg: "rgba(111, 66, 193, 0.1)", border: "rgba(111, 66, 193, 0.2)" },
+                                                                        FINALIZADA: { label: "Finalizada", color: "#198754", bg: "rgba(25, 135, 84, 0.1)", border: "rgba(25, 135, 84, 0.2)" },
+                                                                        ENTREGUE: { label: "Entregue", color: "#20C997", bg: "rgba(32, 201, 151, 0.1)", border: "rgba(32, 201, 151, 0.2)" },
+                                                                        CANCELADA: { label: "Cancelada", color: "#DC3545", bg: "rgba(220, 53, 69, 0.1)", border: "rgba(220, 53, 69, 0.2)" },
+                                                                        FECHADA: { label: "Fechada", color: "#6C757D", bg: "rgba(108, 117, 125, 0.1)", border: "rgba(108, 117, 125, 0.2)" },
+                                                                    };
+                                                                    return cfg[ordem.status] || cfg.FECHADA;
+                                                                })().label}
+                                                            </span>
+                                            </td>
+                                            <td style={{ ...GLASS_STYLES.table.row, padding: "14px 16px" }}>{ordem.cliente?.nome || "—"}</td>
+                                            <td style={{ ...GLASS_STYLES.table.row, padding: "14px 16px" }}>{ordem.funcionario?.nome || "—"}</td>
+                                            <td style={{ ...GLASS_STYLES.table.row, padding: "14px 16px", color: theme.colors.textMuted, fontSize: "13px" }}>
+                                                            {ordem.dataAbertura ? new Date(ordem.dataAbertura).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—"}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
+            </div>
+        );
+    }
+);
+
+export default Dashboard;

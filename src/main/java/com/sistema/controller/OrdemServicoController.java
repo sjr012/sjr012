@@ -10,7 +10,6 @@ import com.sistema.model.HistoricoOrdem;
 import com.sistema.repository.HistoricoOrdemRepository;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.lang.NonNull;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -96,7 +95,7 @@ public class OrdemServicoController {
 
     @PutMapping("/{id}")
     public ResponseEntity<?> atualizar(
-            @PathVariable("id") @NonNull Long id,
+            @PathVariable("id") Long id,
             @RequestBody OrdemServico dados) {
 
         OrdemServico ordem = repo.findById(id).orElse(null);
@@ -133,8 +132,9 @@ public class OrdemServicoController {
         if (dados.getCliente() != null &&
                 dados.getCliente().getId() != null) {
 
+            Long clienteId = dados.getCliente().getId();
             Cliente cliente = clienteRepository
-                    .findById(dados.getCliente().getId())
+                    .findById(clienteId)
                     .orElse(null);
 
             if (cliente != null &&
@@ -160,8 +160,9 @@ public class OrdemServicoController {
         if (dados.getFuncionario() != null &&
                 dados.getFuncionario().getId() != null) {
 
+            Long funcionarioId = dados.getFuncionario().getId();
             Funcionario funcionario = funcionarioRepository
-                    .findById(dados.getFuncionario().getId())
+                    .findById(funcionarioId)
                     .orElse(null);
 
             if (funcionario != null &&
@@ -185,7 +186,7 @@ public class OrdemServicoController {
 
     @PutMapping("/{id}/status")
     public ResponseEntity<?> atualizarStatus(
-            @PathVariable("id") @NonNull Long id,
+            @PathVariable("id") Long id,
             @RequestBody OrdemServico dados) {
 
         OrdemServico ordem = repo.findById(id).orElse(null);
@@ -230,7 +231,7 @@ public class OrdemServicoController {
     }
 
     @PutMapping("/{id}/fechar")
-    public OrdemServico fechar(@PathVariable("id") @NonNull Long id) {
+    public OrdemServico fechar(@PathVariable("id") Long id) {
         OrdemServico ordem = repo.findById(id).orElseThrow();
 
         ordem.setStatus("FECHADA");
@@ -240,7 +241,7 @@ public class OrdemServicoController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> excluir(@PathVariable("id") @NonNull Long id) {
+    public ResponseEntity<?> excluir(@PathVariable("id") Long id) {
         if (!repo.existsById(id)) {
             return ResponseEntity.notFound().build();
         }

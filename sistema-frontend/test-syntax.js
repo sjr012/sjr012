@@ -1,0 +1,1 @@
+const x = useMemo(() => ({ backgroundImage: theme.layout.bg }), [theme.layout.bg]);

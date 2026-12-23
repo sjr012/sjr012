@@ -9,11 +9,9 @@ import com.sistema.repository.AnexoRepository;
 import com.sistema.repository.OrdemServicoRepository;
 
 import org.springframework.http.*;
-import org.springframework.lang.NonNull;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.net.URI;
 import java.util.List;
 import java.util.Map;
 
@@ -38,15 +36,16 @@ public class AnexoController {
 
     @PostMapping("/upload/{ordemId}")
     public ResponseEntity<?> upload(
-            @PathVariable @NonNull Long ordemId,
+            @PathVariable Long ordemId,
             @RequestParam("arquivo") MultipartFile arquivo) {
 
         try {
 
-            OrdemServico ordem = ordemRepository.findById(ordemId)
+            OrdemServico ordem = ordemRepository.findById(java.util.Objects.requireNonNull(ordemId, "ordemId"))
                     .orElseThrow(() -> new RuntimeException("Ordem não encontrada"));
 
-            Map uploadResult = cloudinary.uploader().upload(
+            @SuppressWarnings("unchecked")
+            Map<String, Object> uploadResult = (Map<String, Object>) cloudinary.uploader().upload(
                     arquivo.getBytes(),
                     ObjectUtils.asMap(
                             "folder", "systec/anexos",
@@ -86,7 +85,7 @@ public class AnexoController {
     public ResponseEntity<?> download(@PathVariable Long id) {
 
         try {
-            Anexo anexo = anexoRepository.findById(id)
+            Anexo anexo = anexoRepository.findById(java.util.Objects.requireNonNull(id, "id"))
                     .orElseThrow(() -> new RuntimeException("Anexo não encontrado"));
 
             return ResponseEntity.ok(anexo.getCaminhoArquivo());
