@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Josuel Júnior (@sjr012) • Glassmorphism Showcase</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Variáveis dinâmicas do sistema Glassmorphism */
+        :root {
+            --glass-blur: 18px;
+            --glass-opacity: 0.08;
+            --glass-border-opacity: 0.16;
+            --glass-saturation: 140%;
+            --accent-1: #6366f1; /* Indigo */
+            --accent-2: #06b6d4; /* Cyan */
+            --accent-3: #a855f7; /* Purple */
+            --accent-glow: rgba(99, 102, 241, 0.35);
+            --bg-base: #07090f;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: #f8fafc;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* Fundo Mesh Gradient Animado com Orbes */
+        .bg-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 0%, #111827 0%, var(--bg-base) 70%);
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.55;
+            animation: floatOrb 18s ease-in-out infinite alternate;
+            will-change: transform;
+        }
+
+        .orb-1 {
+            width: 45vw;
+            height: 45vw;
+            max-width: 560px;
+            max-height: 560px;
+            background: var(--accent-1);
+            top: -12%;
+            left: -8%;
+            animation-duration: 20s;
+        }
+
+        .orb-2 {
+            width: 40vw;
+            height: 40vw;
+            max-width: 480px;
+            max-height: 480px;
+            background: var(--accent-2);
+            top: 25%;
+            right: -10%;
+            animation-duration: 24s;
+            animation-delay: -5s;
+        }
+
+        .orb-3 {
+            width: 48vw;
+            height: 48vw;
+            max-width: 600px;
+            max-height: 600px;
+            background: var(--accent-3);
+            bottom: -15%;
+            left: 20%;
+            animation-duration: 22s;
+            animation-delay: -9s;
+        }
+
+        /* Grid sutil sobre o fundo para dar profundidade ao blur */
+        .bg-grid {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background-image: 
+                linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 48px 48px;
+            mask-image: radial-gradient(circle at center, black 40%, transparent 90%);
+        }
+
+        @keyframes floatOrb {
+            0% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(40px, 50px) scale(1.08); }
+            100% { transform: translate(-30px, 20px) scale(0.95); }
+        }
+
+        /* Classe Principal Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 255, 255, var(--glass-opacity));
+            backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+            -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+            border: 1px solid rgba(255, 255, 255, var(--glass-border-opacity));
+            box-shadow: 
+                0 8px 32px 0 rgba(0, 0, 0, 0.36),
+                inset 0 1px 0 0 rgba(255, 255, 255, calc(var(--glass-border-opacity) * 0.9));
+            transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .glass-panel-hover:hover {
+            border-color: rgba(255, 255, 255, calc(var(--glass-border-opacity) + 0.14));
+            box-shadow: 
+                0 16px 40px 0 rgba(0, 0, 0, 0.45),
+                0 0 24px 0 var(--accent-glow),
+                inset 0 1px 0 0 rgba(255, 255, 255, 0.28);
+            transform: translateY(-2px);
+        }
+
+        /* Variação: Pílula de vidro */
+        .glass-pill {
+            background: rgba(255, 255, 255, calc(var(--glass-opacity) * 0.85));
+            backdrop-filter: blur(calc(var(--glass-blur) * 0.7));
+            border: 1px solid rgba(255, 255, 255, var(--glass-border-opacity));
+            transition: all 0.25s ease;
+        }
+
+        .glass-pill:hover {
+            background: rgba(255, 255, 255, calc(var(--glass-opacity) + 0.08));
+            border-color: var(--accent-2);
+            box-shadow: 0 0 16px var(--accent-glow);
+            transform: translateY(-1px);
+        }
+
+        /* Variação: Input de vidro */
+        .glass-input {
+            background: rgba(0, 0, 0, 0.28);
+            border: 1px solid rgba(255, 255, 255, var(--glass-border-opacity));
+            backdrop-filter: blur(10px);
+            color: #fff;
+            transition: all 0.25s ease;
+        }
+
+        .glass-input:focus {
+            outline: none;
+            border-color: var(--accent-2);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+            background: rgba(0, 0, 0, 0.38);
+        }
+
+        /* Botão Primário Accent */
+        .btn-accent {
+            background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+            box-shadow: 0 4px 20px var(--accent-glow);
+            transition: all 0.25s ease;
+        }
+
+        .btn-accent:hover {
+            filter: brightness(1.12);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 28px var(--accent-glow);
+        }
+
+        /* Range slider customizado */
+        input[type="range"].glass-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 999px;
+            outline: none;
+        }
+
+        input[type="range"].glass-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 0 10px var(--accent-glow);
+            cursor: pointer;
+            border: 2px solid var(--accent-2);
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"].glass-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* Efeito de brilho reflexivo nos cards de projeto */
+        .tilt-card {
+            position: relative;
+            overflow: hidden;
+            transform-style: preserve-3d;
+        }
+
+        .tilt-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(255, 255, 255, 0.12), transparent 40%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+
+        .tilt-card:hover::before {
+            opacity: 1;
+        }
+
+        /* Switch Toggle */
+        .toggle-track {
+            transition: background-color 0.25s ease, border-color 0.25s ease;
+        }
+        .toggle-thumb {
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-indigo-500/40 selection:text-white">
+
+    <!-- Fundo Animado com Orbes -->
+    <div class="bg-canvas">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+    <div class="bg-grid"></div>
+
+    <!-- Barra Superior / Navegação & Controle -->
+    <header class="sticky top-0 z-40 px-4 pt-4">
+        <div class="max-w-6xl mx-auto glass-panel rounded-2xl px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl btn-accent flex items-center justify-center font-bold text-sm tracking-tight shadow-lg">
+                    SJ
+                </div>
+                <div>
+                    <p class="font-bold text-sm leading-tight text-white">sjr012<span class="text-white/50 font-normal">.github</span></p>
+                    <p class="text-[11px] text-white/60">Glassmorphism Design System v2.0</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="toggleLabBtn" class="glass-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 text-white">
+                    <i class="fa-solid fa-sliders text-cyan-400"></i>
+                    <span>Laboratório Glass</span>
+                </button>
+                <a href="https://github.com/sjr012/sjr012" target="_blank" rel="noopener noreferrer" class="btn-accent px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 text-white">
+                    <i class="fa-brands fa-github"></i>
+                    <span class="hidden sm:inline">Ver Repositório</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Painel de Controle Ao Vivo (Drawer Retrátil) -->
+        <div id="labPanel" class="max-w-6xl mx-auto mt-3 glass-panel rounded-2xl p-5 transition-all duration-300">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <!-- Sliders -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 flex-1">
+                    <div>
+                        <div class="flex justify-between text-xs mb-2">
+                            <span class="text-white/80 font-medium">Desfoque (Blur)</span>
+                            <span id="blurVal" class="font-mono text-cyan-300">18px</span>
+                        </div>
+                        <input type="range" id="blurSlider" min="0" max="40" value="18" class="glass-slider">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-2">
+                            <span class="text-white/80 font-medium">Opacidade do Vidro</span>
+                            <span id="opacityVal" class="font-mono text-cyan-300">0.08</span>
+                        </div>
+                        <input type="range" id="opacitySlider" min="0.02" max="0.28" step="0.01" value="0.08" class="glass-slider">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-2">
+                            <span class="text-white/80 font-medium">Brilho da Borda</span>
+                            <span id="borderVal" class="font-mono text-cyan-300">0.16</span>
+                        </div>
+                        <input type="range" id="borderSlider" min="0.04" max="0.45" step="0.01" value="0.16" class="glass-slider">
+                    </div>
+                </div>
+
+                <!-- Presets & Copiar CSS -->
+                <div class="flex flex-wrap items-center gap-3 lg:border-l lg:border-white/15 lg:pl-6">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-white/60 mr-1">Tema:</span>
+                        <button onclick="applyPreset('cyber')" title="Cyber Indigo" class="w-6 h-6 rounded-full bg-gradient-to-tr from-indigo-500 to-cyan-400 ring-2 ring-white/60 hover:scale-110 transition"></button>
+                        <button onclick="applyPreset('emerald')" title="Emerald Dev" class="w-6 h-6 rounded-full bg-gradient-to-tr from-emerald-500 to-teal-300 ring-1 ring-white/30 hover:scale-110 transition"></button>
+                        <button onclick="applyPreset('sunset')" title="Sunset Neon" class="w-6 h-6 rounded-full bg-gradient-to-tr from-rose-500 to-amber-400 ring-1 ring-white/30 hover:scale-110 transition"></button>
+                        <button onclick="applyPreset('frost')" title="Minimal Frost" class="w-6 h-6 rounded-full bg-gradient-to-tr from-slate-300 to-slate-500 ring-1 ring-white/30 hover:scale-110 transition"></button>
+                    </div>
+                    <button id="copyCssBtn" class="glass-pill px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 text-white">
+                        <i class="fa-regular fa-copy"></i>
+                        Copiar CSS
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="max-w-6xl mx-auto px-4 py-8 sm:py-12 space-y-8">
+
+        <!-- HERO PROFILE CARD -->
+        <section class="glass-panel rounded-3xl p-6 sm:p-10 relative overflow-hidden">
+            <div class="flex flex-col md:flex-row items-center md:items-start gap-8">
+                <!-- Avatar Monograma -->
+                <div class="relative shrink-0">
+                    <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl btn-accent p-[2px] shadow-2xl">
+                        <div class="w-full h-full rounded-[22px] bg-[#0b0f1a]/80 backdrop-blur-md flex flex-col items-center justify-center">
+                            <span class="text-3xl sm:text-4xl font-extrabold tracking-tighter bg-gradient-to-br from-white via-white to-cyan-300 bg-clip-text text-transparent">SJ</span>
+                            <span class="text-[10px] font-mono text-white/60 tracking-widest mt-0.5">@SJR012</span>
+                        </div>
+                    </div>
+                    <span class="absolute -bottom-2 -right-2 w-7 h-7 rounded-full bg-emerald-500 border-4 border-[#0e1424] flex items-center justify-center" title="Online">
+                        <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+                    </span>
+                </div>
+
+                <!-- Informações do Perfil -->
+                <div class="flex-1 text-center md:text-left space-y-4">
+                    <div class="flex flex-wrap items-center justify-center md:justify-start gap-2.5">
+                        <span class="glass-pill px-3 py-1 rounded-full text-xs font-medium text-emerald-300 flex items-center gap-1.5 border-emerald-400/30">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            Disponível para projetos
+                        </span>
+                        <span class="glass-pill px-3 py-1 rounded-full text-xs font-mono text-white/70">
+                            <i class="fa-solid fa-location-dot mr-1 text-cyan-400"></i> Pernambuco, Brasil
+                        </span>
+                    </div>
+
+                    <div>
+                        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
+                            Josuel Júnior
+                        </h1>
+                        <p class="text-lg sm:text-xl font-medium text-white/75 mt-1">
+                            Desenvolvedor de Software <span class="text-cyan-400">&</span> Designer Gráfico
+                        </p>
+                    </div>
+
+                    <p class="text-sm sm:text-base text-white/65 max-w-2xl leading-relaxed">
+                        Construindo APIs robustas e arquiteturas escaláveis no back-end com <strong class="text-white/90">Java & Spring Boot</strong>, aliadas a interfaces limpas e identidade visual marcante criada no <strong class="text-white/90">CorelDRAW</strong>.
+                    </p>
+
+                    <!-- Botões Sociais -->
+                    <div class="flex flex-wrap items-center justify-center md:justify-start gap-3 pt-2">
+                        <a href="https://github.com/sjr012" target="_blank" rel="noopener noreferrer" class="btn-accent px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2">
+                            <i class="fa-brands fa-github text-base"></i> Seguir no GitHub
+                        </a>
+                        <button onclick="openModal()" class="glass-pill px-5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2">
+                            <i class="fa-regular fa-envelope"></i> Entrar em contato
+                        </button>
+                        <button onclick="showToast('Link do perfil copiado para a área de transferência!')" class="glass-pill p-2.5 rounded-xl text-sm" title="Compartilhar Perfil">
+                            <i class="fa-solid fa-share-nodes"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- BENTO GRID -->
+        <section class="grid grid-cols-1 md:grid-cols-12 gap-6">
+
+            <!-- Card 1: Estatísticas do GitHub -->
+            <div class="md:col-span-5 glass-panel glass-panel-hover rounded-3xl p-6 flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-5">
+                    <h2 class="font-bold text-lg flex items-center gap-2">
+                        <i class="fa-solid fa-chart-simple text-cyan-400"></i>
+                        GitHub Stats
+                    </h2>
+                    <span class="text-[11px] font-mono text-white/50">dados de exemplo</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 mb-6">
+                    <div class="bg-black/20 border border-white/10 rounded-2xl p-3.5">
+                        <p class="text-xs text-white/55">Commits (2026)</p>
+                        <p class="text-2xl font-extrabold text-white mt-0.5">482</p>
+                    </div>
+                    <div class="bg-black/20 border border-white/10 rounded-2xl p-3.5">
+                        <p class="text-xs text-white/55">Repositórios</p>
+                        <p class="text-2xl font-extrabold text-white mt-0.5">24</p>
+                    </div>
+                    <div class="bg-black/20 border border-white/10 rounded-2xl p-3.5">
+                        <p class="text-xs text-white/55">Estrelas</p>
+                        <p class="text-2xl font-extrabold text-amber-300 mt-0.5">37</p>
+                    </div>
+                    <div class="bg-black/20 border border-white/10 rounded-2xl p-3.5">
+                        <p class="text-xs text-white/55">Maior Streak</p>
+                        <p class="text-2xl font-extrabold text-emerald-300 mt-0.5">19 dias</p>
+                    </div>
+                </div>
+
+                <!-- Barras de Linguagens em Vidro -->
+                <div class="space-y-3">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-white/50">Principais Linguagens</p>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span>Java</span><span class="font-mono text-white/70">58%</span>
+                        </div>
+                        <div class="h-2 rounded-full bg-white/10 overflow-hidden">
+                            <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-400" style="width: 58%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span>SQL / MySQL</span><span class="font-mono text-white/70">22%</span>
+                        </div>
+                        <div class="h-2 rounded-full bg-white/10 overflow-hidden">
+                            <div class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-300" style="width: 22%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span>HTML / CSS / JS</span><span class="font-mono text-white/70">20%</span>
+                        </div>
+                        <div class="h-2 rounded-full bg-white/10 overflow-hidden">
+                            <div class="h-full rounded-full bg-gradient-to-r from-purple-400 to-pink-400" style="width: 20%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2: Tech Stack & Ferramentas -->
+            <div class="md:col-span-7 glass-panel glass-panel-hover rounded-3xl p-6 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-5">
+                        <h2 class="font-bold text-lg flex items-center gap-2">
+                            <i class="fa-solid fa-layer-group text-purple-400"></i>
+                            Tech Stack & Ferramentas
+                        </h2>
+                        <span class="glass-pill px-2.5 py-0.5 rounded-full text-[11px] font-mono text-white/70">9 itens</span>
+                    </div>
+
+                    <p class="text-sm text-white/65 mb-5">
+                        Combinação de tecnologias back-end para construção de APIs RESTful seguras com ferramentas de design vetorial.
+                    </p>
+
+                    <div class="flex flex-wrap gap-3">
+                        <div class="glass-pill px-4 py-2.5 rounded-2xl flex items-center gap-2.5 cursor-default">
+                            <i class="fa-brands fa-java text-orange-400 text-lg"></i>
+                            <span class="text-sm font-semibold">Java</span>
+                        </div>
+                        <div class="glass-pill px-4 py-2.5 rounded-2xl flex items-center gap-2.5 cursor-default">
+                            <i class="fa-solid fa-leaf text-emerald-400 text-lg"></i>
+                            <span class="text-sm font-semibold">Spring Boot</span>
+                        </div>
+                        <div class="glass-pill px-4 py-2.5 rounded-2xl flex items-center gap-2.5 cursor-default">
+                            <i class="fa-solid fa-cubes text-amber-300 text-lg"></i>
+                            <span class="text-sm font-semibold">Hibernate</span>
+                        </div>
+                        <div class="glass-pill px-4 py-2.5 rounded-2xl flex items-center gap-2.5 cursor-default">
+                            <i class="fa-solid fa-diagram-project text-cyan-400 text-lg"></i>
+                            <span class="text-sm font-semibold">JPA</span>
+                        </div>
+                        <div class="glass-pill px-4 py-2.5 rounded-2xl flex items-center gap-2.5 cursor-default">
+                            <i class="fa-solid fa-database text-sky-400 text-lg"></i>
+                            <span class="text-sm font-semibold">MySQL</span>
+                        </div>
+                        <div class="glass-pill px-4 py-2.5 rounded-2xl flex items-center gap-2.5 cursor-default">
+                            <i class="fa-solid fa-screwdriver-wrench text-indigo-300 text-lg"></i>
+                            <span class="text-sm font-semibold">MySQL Workbench</span>
+                        </div>
+                        <div class="glass-pill px-4 py-2.5 rounded-2xl flex items-center gap-2.5 cursor-default">
+                            <i class="fa-solid fa-paper-plane text-orange-500 text-lg"></i>
+                            <span class="text-sm font-semibold">Postman</span>
+                        </div>
+                        <div class="glass-pill px-4 py-2.5 rounded-2xl flex items-center gap-2.5 cursor-default">
+                            <i class="fa-solid fa-pen-nib text-green-400 text-lg"></i>
+                            <span class="text-sm font-semibold">CorelDRAW</span>
+                        </div>
+                        <div class="glass-pill px-4 py-2.5 rounded-2xl flex items-center gap-2.5 cursor-default">
+                            <i class="fa-brands fa-git-alt text-rose-400 text-lg"></i>
+                            <span class="text-sm font-semibold">Git & GitHub</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mini Timeline -->
+                <div class="mt-6 pt-5 border-t border-white/10">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-white/50 mb-3">Foco Atual</p>
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <div class="flex-1 bg-black/20 border border-white/10 rounded-2xl p-3 flex items-start gap-3">
+                            <span class="w-2 h-2 rounded-full bg-cyan-400 mt-1.5 shrink-0"></span>
+                            <div>
+                                <p class="text-xs font-semibold text-white">Arquitetura de APIs</p>
+                                <p class="text-[11px] text-white/55">Spring Security, JWT e boas práticas REST.</p>
+                            </div>
+                        </div>
+                        <div class="flex-1 bg-black/20 border border-white/10 rounded-2xl p-3 flex items-start gap-3">
+                            <span class="w-2 h-2 rounded-full bg-purple-400 mt-1.5 shrink-0"></span>
+                            <div>
+                                <p class="text-xs font-semibold text-white">UI Glassmorphism</p>
+                                <p class="text-[11px] text-white/55">Redesign moderno do perfil @sjr012.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- PROJETOS EM DESTAQUE (Cards com reflexo 3D sutil) -->
+        <section class="space-y-4">
+            <div class="flex items-center justify-between px-1">
+                <h2 class="text-xl font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-code-branch text-cyan-400"></i>
+                    Projetos em Destaque
+                </h2>
+                <span class="text-xs text-white/50">Passe o mouse para ver o reflexo</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Projeto 1 -->
+                <article class="glass-panel glass-panel-hover tilt-card rounded-3xl p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300">
+                                <i class="fa-solid fa-server"></i>
+                            </div>
+                            <span class="text-xs font-mono text-white/50"><i class="fa-regular fa-star mr-1"></i>14</span>
+                        </div>
+                        <h3 class="font-bold text-lg text-white">API Gestão de Pedidos</h3>
+                        <p class="text-sm text-white/65 mt-2 leading-relaxed">
+                            API REST completa com CRUD de clientes, produtos e pedidos usando Spring Boot, JPA e MySQL.
+                        </p>
+                    </div>
+                    <div class="mt-5 pt-4 border-t border-white/10 flex flex-wrap gap-2">
+                        <span class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-white/10 text-cyan-200">Java</span>
+                        <span class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-white/10 text-emerald-200">Spring Boot</span>
+                        <span class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-white/10 text-sky-200">MySQL</span>
+                    </div>
+                </article>
+
+                <!-- Projeto 2 -->
+                <article class="glass-panel glass-panel-hover tilt-card rounded-3xl p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-10 h-10 rounded-xl bg-purple-500/20 border border-purple-400/30 flex items-center justify-center text-purple-300">
+                                <i class="fa-solid fa-palette"></i>
+                            </div>
+                            <span class="text-xs font-mono text-white/50"><i class="fa-regular fa-star mr-1"></i>12</span>
+                        </div>
+                        <h3 class="font-bold text-lg text-white">Identidades Visuais Vetoriais</h3>
+                        <p class="text-sm text-white/65 mt-2 leading-relaxed">
+                            Coleção de logotipos, banners e peças gráficas desenvolvidas com precisão vetorial no CorelDRAW.
+                        </p>
+                    </div>
+                    <div class="mt-5 pt-4 border-t border-white/10 flex flex-wrap gap-2">
+                        <span class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-white/10 text-green-200">CorelDRAW</span>
+                        <span class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-white/10 text-purple-200">Branding</span>
+                    </div>
+                </article>
+
+                <!-- Projeto 3 -->
+                <article class="glass-panel glass-panel-hover tilt-card rounded-3xl p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300">
+                                <i class="fa-solid fa-shield-halved"></i>
+                            </div>
+                            <span class="text-xs font-mono text-white/50"><i class="fa-regular fa-star mr-1"></i>11</span>
+                        </div>
+                        <h3 class="font-bold text-lg text-white">Coleção Postman & Docs</h3>
+                        <p class="text-sm text-white/65 mt-2 leading-relaxed">
+                            Ambientes automatizados e documentação interativa para validação de endpoints e payloads JSON.
+                        </p>
+                    </div>
+                    <div class="mt-5 pt-4 border-t border-white/10 flex flex-wrap gap-2">
+                        <span class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-white/10 text-orange-200">Postman</span>
+                        <span class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-white/10 text-white/80">REST API</span>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- UI KIT INTERATIVO GLASSMORPHISM -->
+        <section class="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-4">
+                <div>
+                    <h2 class="text-xl font-bold flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles text-cyan-400"></i>
+                        Glass UI Kit (Possibilidades do Tema)
+                    </h2>
+                    <p class="text-sm text-white/60">Teste todos os componentes interativos usando as configurações do painel acima.</p>
+                </div>
+                <span class="glass-pill px-3 py-1 rounded-full text-xs font-mono text-cyan-300 self-start">Componentes Reutilizáveis</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Coluna 1: Botões e Inputs -->
+                <div class="space-y-5">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-white/50 mb-3">Variações de Botões</p>
+                        <div class="flex flex-wrap gap-3">
+                            <button onclick="showToast('Botão Primário clicado!')" class="btn-accent px-4 py-2 rounded-xl text-sm font-semibold">Primário Neon</button>
+                            <button onclick="showToast('Botão Ghost Glass clicado!')" class="glass-pill px-4 py-2 rounded-xl text-sm font-medium">Ghost Glass</button>
+                            <button onclick="showToast('Botão com Borda Destacada!')" class="px-4 py-2 rounded-xl text-sm font-medium border border-cyan-400/60 text-cyan-300 hover:bg-cyan-400/10 transition">Neon Outline</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-white/50 mb-3">Inputs & Busca</p>
+                        <div class="space-y-3">
+                            <div class="relative">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40 text-sm"></i>
+                                <input type="text" placeholder="Buscar repositórios de @sjr012..." class="glass-input w-full pl-10 pr-4 py-2.5 rounded-xl text-sm placeholder:text-white/40">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Coluna 2: Toggles, Toast & Modal -->
+                <div class="space-y-5">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-white/50 mb-3">Interruptores (Toggles)</p>
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between bg-black/20 border border-white/10 rounded-xl px-4 py-2.5">
+                                <span class="text-sm text-white/85">Animação dos Orbes de Fundo</span>
+                                <button id="orbToggle" onclick="toggleOrbs()" class="w-12 h-6 rounded-full bg-cyan-500/80 border border-white/20 relative p-0.5 toggle-track" aria-pressed="true">
+                                    <span id="orbThumb" class="block w-4.5 h-4.5 w-[18px] h-[18px] rounded-full bg-white shadow transform translate-x-6 toggle-thumb"></span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-white/50 mb-3">Overlays & Notificações</p>
+                        <div class="flex flex-wrap gap-3">
+                            <button onclick="showToast('Notificação Toast em Glassmorphism exibida com sucesso!')" class="glass-pill px-4 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2">
+                                <i class="fa-regular fa-bell text-amber-300"></i> Disparar Toast
+                            </button>
+                            <button onclick="openModal()" class="glass-pill px-4 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2">
+                                <i class="fa-regular fa-window-maximize text-purple-300"></i> Abrir Modal Glass
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Rodapé -->
+    <footer class="max-w-6xl mx-auto px-4 pb-10 pt-2 text-center text-xs text-white/45">
+        <p>Protótipo interativo em Glassmorphism criado para <strong class="text-white/70">Josuel Júnior (@sjr012)</strong> • Ajuste os sliders no topo para testar diferentes combinações.</p>
+    </footer>
+
+    <!-- Toast Container -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 glass-panel rounded-2xl px-4 py-3 flex items-center gap-3 shadow-2xl border-cyan-400/40 transform translate-y-24 opacity-0 pointer-events-none transition-all duration-300 max-w-sm">
+        <div class="w-8 h-8 rounded-xl bg-cyan-500/20 flex items-center justify-center text-cyan-300 shrink-0">
+            <i class="fa-solid fa-check"></i>
+        </div>
+        <p id="toastMsg" class="text-sm text-white font-medium"></p>
+    </div>
+
+    <!-- Modal Glassmorphism -->
+    <div id="glassModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-6 space-y-5 border border-white/25 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fa-regular fa-paper-plane text-cyan-400"></i>
+                    Enviar Mensagem
+                </h3>
+                <button onclick="closeModal()" class="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-white/70">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p class="text-sm text-white/65">Este é um exemplo de modal translúcido herdando exatamente o seu desfoque e opacidade atuais.</p>
+            <div class="space-y-3">
+                <input type="text" placeholder="Seu nome" class="glass-input w-full px-4 py-2.5 rounded-xl text-sm">
+                <textarea rows="3" placeholder="Olá Josuel, gostei muito do novo layout..." class="glass-input w-full px-4 py-2.5 rounded-xl text-sm resize-none"></textarea>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal()" class="glass-pill px-4 py-2 rounded-xl text-sm font-medium">Cancelar</button>
+                <button onclick="closeModal(); showToast('Mensagem de demonstração enviada!')" class="btn-accent px-5 py-2 rounded-xl text-sm font-semibold">Enviar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const root = document.documentElement;
+        const blurSlider = document.getElementById('blurSlider');
+        const opacitySlider = document.getElementById('opacitySlider');
+        const borderSlider = document.getElementById('borderSlider');
+        const blurVal = document.getElementById('blurVal');
+        const opacityVal = document.getElementById('opacityVal');
+        const borderVal = document.getElementById('borderVal');
+        const labPanel = document.getElementById('labPanel');
+        const toggleLabBtn = document.getElementById('toggleLabBtn');
+
+        // Atualiza variáveis CSS em tempo real
+        function updateGlass() {
+            const blur = blurSlider.value + 'px';
+            const op = opacitySlider.value;
+            const br = borderSlider.value;
+            root.style.setProperty('--glass-blur', blur);
+            root.style.setProperty('--glass-opacity', op);
+            root.style.setProperty('--glass-border-opacity', br);
+            blurVal.textContent = blur;
+            opacityVal.textContent = op;
+            borderVal.textContent = br;
+        }
+
+        blurSlider.addEventListener('input', updateGlass);
+        opacitySlider.addEventListener('input', updateGlass);
+        borderSlider.addEventListener('input', updateGlass);
+
+        // Alternar visibilidade do Laboratório
+        toggleLabBtn.addEventListener('click', () => {
+            labPanel.classList.toggle('hidden');
+        });
+
+        // Presets de cores
+        const presets = {
+            cyber: { a1: '#6366f1', a2: '#06b6d4', a3: '#a855f7', glow: 'rgba(99, 102, 241, 0.35)' },
+            emerald: { a1: '#10b981', a2: '#14b8a6', a3: '#0ea5e9', glow: 'rgba(16, 185, 129, 0.35)' },
+            sunset: { a1: '#f43f5e', a2: '#f59e0b', a3: '#9333ea', glow: 'rgba(244, 63, 94, 0.35)' },
+            frost: { a1: '#64748b', a2: '#94a3b8', a3: '#334155', glow: 'rgba(148, 163, 184, 0.25)' }
+        };
+
+        function applyPreset(name) {
+            const p = presets[name];
+            if (!p) return;
+            root.style.setProperty('--accent-1', p.a1);
+            root.style.setProperty('--accent-2', p.a2);
+            root.style.setProperty('--accent-3', p.a3);
+            root.style.setProperty('--accent-glow', p.glow);
+            showToast(`Tema alterado para ${name.toUpperCase()}!`);
+        }
+
+        // Copiar CSS atual (compatível com iframe)
+        document.getElementById('copyCssBtn').addEventListener('click', () => {
+            const css = `.glass-card {\n  background: rgba(255, 255, 255, ${opacitySlider.value});\n  backdrop-filter: blur(${blurSlider.value}px) saturate(140%);\n  -webkit-backdrop-filter: blur(${blurSlider.value}px) saturate(140%);\n  border: 1px solid rgba(255, 255, 255, ${borderSlider.value});\n  border-radius: 24px;\n  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.36);\n}`;
+            const ta = document.createElement('textarea');
+            ta.value = css;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('CSS do Glassmorphism copiado!');
+        });
+
+        // Toast notification
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.remove('translate-y-24', 'opacity-0', 'pointer-events-none');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0', 'pointer-events-none');
+            }, 3000);
+        }
+
+        // Modal controls
+        const modal = document.getElementById('glassModal');
+        function openModal() {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        function closeModal() {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+
+        // Toggle animação dos orbes
+        let orbsRunning = true;
+        function toggleOrbs() {
+            orbsRunning = !orbsRunning;
+            const track = document.getElementById('orbToggle');
+            const thumb = document.getElementById('orbThumb');
+            document.querySelectorAll('.orb').forEach(orb => {
+                orb.style.animationPlayState = orbsRunning ? 'running' : 'paused';
+            });
+            if (orbsRunning) {
+                track.classList.add('bg-cyan-500/80');
+                track.classList.remove('bg-white/15');
+                thumb.classList.add('translate-x-6');
+            } else {
+                track.classList.remove('bg-cyan-500/80');
+                track.classList.add('bg-white/15');
+                thumb.classList.remove('translate-x-6');
+            }
+        }
+
+        // Reflexo de luz seguindo o mouse nos cards de projeto
+        document.querySelectorAll('.tilt-card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                card.style.setProperty('--mouse-x', `${x}px`);
+                card.style.setProperty('--mouse-y', `${y}px`);
+            });
+        });
+    </script>
+</body>
+</html>

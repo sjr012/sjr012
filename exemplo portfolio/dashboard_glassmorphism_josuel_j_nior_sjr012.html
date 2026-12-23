@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard • Josuel Júnior (@sjr012)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Design Tokens Dinâmicos Glassmorphism */
+        :root {
+            --glass-blur: 20px;
+            --glass-opacity: 0.07;
+            --glass-border-opacity: 0.14;
+            --accent-1: #6366f1; /* Indigo */
+            --accent-2: #06b6d4; /* Cyan */
+            --accent-3: #a855f7; /* Purple */
+            --accent-glow: rgba(99, 102, 241, 0.35);
+            --bg-base: #06080f;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* Fundo Mesh Gradient Animado */
+        .bg-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            overflow: hidden;
+            background: radial-gradient(circle at 20% 0%, #111827 0%, var(--bg-base) 70%);
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(85px);
+            opacity: 0.5;
+            animation: floatOrb 22s ease-in-out infinite alternate;
+            will-change: transform;
+        }
+
+        .orb-1 {
+            width: 45vw; height: 45vw; max-width: 580px; max-height: 580px;
+            background: var(--accent-1); top: -12%; left: -10%;
+        }
+
+        .orb-2 {
+            width: 40vw; height: 40vw; max-width: 500px; max-height: 500px;
+            background: var(--accent-2); top: 30%; right: -12%;
+            animation-duration: 26s; animation-delay: -6s;
+        }
+
+        .orb-3 {
+            width: 46vw; height: 46vw; max-width: 600px; max-height: 600px;
+            background: var(--accent-3); bottom: -18%; left: 22%;
+            animation-duration: 24s; animation-delay: -11s;
+        }
+
+        .bg-grid {
+            position: fixed; inset: 0; z-index: -1;
+            background-image:
+                linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+            background-size: 44px 44px;
+            mask-image: radial-gradient(circle at center, black 35%, transparent 90%);
+        }
+
+        @keyframes floatOrb {
+            0% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(40px, 45px) scale(1.07); }
+            100% { transform: translate(-25px, 20px) scale(0.95); }
+        }
+
+        /* Painéis de Vidro Fosco */
+        .glass-panel {
+            background: rgba(255, 255, 255, var(--glass-opacity));
+            backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+            -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+            border: 1px solid rgba(255, 255, 255, var(--glass-border-opacity));
+            box-shadow:
+                0 10px 32px 0 rgba(0, 0, 0, 0.36),
+                inset 0 1px 0 0 rgba(255, 255, 255, calc(var(--glass-border-opacity) * 0.85));
+            transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+        }
+
+        .glass-panel-hover:hover {
+            border-color: rgba(255, 255, 255, calc(var(--glass-border-opacity) + 0.14));
+            box-shadow:
+                0 14px 36px 0 rgba(0, 0, 0, 0.45),
+                0 0 22px 0 var(--accent-glow),
+                inset 0 1px 0 0 rgba(255, 255, 255, 0.25);
+        }
+
+        .glass-pill {
+            background: rgba(255, 255, 255, calc(var(--glass-opacity) * 0.85));
+            backdrop-filter: blur(calc(var(--glass-blur) * 0.6));
+            border: 1px solid rgba(255, 255, 255, var(--glass-border-opacity));
+            transition: all 0.2s ease;
+        }
+
+        .glass-pill:hover {
+            background: rgba(255, 255, 255, calc(var(--glass-opacity) + 0.08));
+            border-color: var(--accent-2);
+        }
+
+        .glass-pill.active {
+            background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+            border-color: transparent;
+            color: #fff;
+            box-shadow: 0 4px 16px var(--accent-glow);
+        }
+
+        .glass-input {
+            background: rgba(0, 0, 0, 0.28);
+            border: 1px solid rgba(255, 255, 255, var(--glass-border-opacity));
+            color: #fff;
+            transition: all 0.2s ease;
+        }
+
+        .glass-input:focus {
+            outline: none;
+            border-color: var(--accent-2);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .btn-accent {
+            background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+            box-shadow: 0 4px 18px var(--accent-glow);
+            transition: all 0.2s ease;
+        }
+
+        .btn-accent:hover {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+        }
+
+        /* Item de Navegação Ativo */
+        .nav-item {
+            transition: all 0.2s ease;
+        }
+        .nav-item.active {
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 18px var(--accent-glow);
+            color: #fff;
+        }
+
+        /* Reflexo Especular nos Cards */
+        .specular-card {
+            position: relative;
+            overflow: hidden;
+        }
+        .specular-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(480px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(255, 255, 255, 0.1), transparent 45%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+        .specular-card:hover::before {
+            opacity: 1;
+        }
+
+        /* Slider Customizado */
+        input[type="range"].glass-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"].glass-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px; height: 16px;
+            border-radius: 50%;
+            background: #fff;
+            border: 2px solid var(--accent-2);
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        /* Scrollbar Discreta */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.3); }
+    </style>
+</head>
+<body class="antialiased selection:bg-indigo-500/40 selection:text-white">
+
+    <!-- Fundo Animado -->
+    <div class="bg-canvas">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+    <div class="bg-grid"></div>
+
+    <!-- Overlay Escuro para Sidebar Mobile -->
+    <div id="sidebarOverlay" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 hidden lg:hidden" onclick="toggleSidebar()"></div>
+
+    <div class="flex min-h-screen">
+
+        <!-- SIDEBAR LATERAL EM VIDRO -->
+        <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-72 p-4 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-out flex flex-col">
+            <div class="glass-panel rounded-3xl h-full flex flex-col justify-between p-5">
+
+                <!-- Topo Sidebar: Logo + Nav -->
+                <div class="space-y-6">
+                    <!-- Brand -->
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl btn-accent flex items-center justify-center font-extrabold text-sm shadow-lg">
+                                SJ
+                            </div>
+                            <div>
+                                <p class="font-bold text-sm leading-tight text-white">SJR012<span class="text-white/50 font-normal">.dev</span></p>
+                                <p class="text-[11px] font-mono text-cyan-300/90">Glass Console v2</p>
+                            </div>
+                        </div>
+                        <button onclick="toggleSidebar()" class="lg:hidden p-1.5 rounded-lg hover:bg-white/10 text-white/70">
+                            <i data-lucide="x" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <!-- Navegação -->
+                    <nav class="space-y-1.5">
+                        <p class="px-3 text-[10px] font-semibold uppercase tracking-widest text-white/40 mb-2">Menu Principal</p>
+                        <button onclick="setActiveNav(this, 'Visão Geral')" class="nav-item active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:text-white hover:bg-white/5">
+                            <i data-lucide="layout-dashboard" class="w-4 h-4 text-cyan-400"></i>
+                            Visão Geral
+                        </button>
+                        <button onclick="setActiveNav(this, 'Projetos & APIs')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/70 hover:text-white hover:bg-white/5">
+                            <i data-lucide="server" class="w-4 h-4 text-indigo-400"></i>
+                            Projetos & APIs
+                        </button>
+                        <button onclick="setActiveNav(this, 'Banco de Dados')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/70 hover:text-white hover:bg-white/5">
+                            <i data-lucide="database" class="w-4 h-4 text-emerald-400"></i>
+                            Banco de Dados
+                        </button>
+                        <button onclick="setActiveNav(this, 'Métricas GitHub')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/70 hover:text-white hover:bg-white/5">
+                            <i data-lucide="git-branch" class="w-4 h-4 text-purple-400"></i>
+                            Métricas GitHub
+                        </button>
+                        <button onclick="setActiveNav(this, 'Configurações')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/70 hover:text-white hover:bg-white/5">
+                            <i data-lucide="settings" class="w-4 h-4 text-slate-300"></i>
+                            Configurações
+                        </button>
+                    </nav>
+
+                    <!-- Seletor de Tema Rápido -->
+                    <div class="pt-4 border-t border-white/10">
+                        <p class="px-1 text-[10px] font-semibold uppercase tracking-widest text-white/40 mb-3">Preset de Cores</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="applyPreset('cyber')" class="glass-pill px-2.5 py-2 rounded-xl flex items-center gap-2 text-xs font-medium text-white/85">
+                                <span class="w-3 h-3 rounded-full bg-gradient-to-tr from-indigo-500 to-cyan-400 shrink-0"></span>
+                                Cyber
+                            </button>
+                            <button onclick="applyPreset('emerald')" class="glass-pill px-2.5 py-2 rounded-xl flex items-center gap-2 text-xs font-medium text-white/85">
+                                <span class="w-3 h-3 rounded-full bg-gradient-to-tr from-emerald-500 to-teal-300 shrink-0"></span>
+                                Emerald
+                            </button>
+                            <button onclick="applyPreset('sunset')" class="glass-pill px-2.5 py-2 rounded-xl flex items-center gap-2 text-xs font-medium text-white/85">
+                                <span class="w-3 h-3 rounded-full bg-gradient-to-tr from-rose-500 to-amber-400 shrink-0"></span>
+                                Sunset
+                            </button>
+                            <button onclick="applyPreset('frost')" class="glass-pill px-2.5 py-2 rounded-xl flex items-center gap-2 text-xs font-medium text-white/85">
+                                <span class="w-3 h-3 rounded-full bg-gradient-to-tr from-slate-300 to-slate-500 shrink-0"></span>
+                                Frost
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mini-card de Perfil -->
+                <div class="bg-black/25 border border-white/10 rounded-2xl p-3 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center font-bold text-xs shrink-0">
+                        JJ
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-semibold text-white truncate">Josuel Júnior</p>
+                        <p class="text-[11px] font-mono text-white/55 truncate">@sjr012</p>
+                    </div>
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 ring-4 ring-emerald-400/20 shrink-0" title="Online"></span>
+                </div>
+
+            </div>
+        </aside>
+
+        <!-- ÁREA PRINCIPAL -->
+        <div class="flex-1 flex flex-col min-w-0 p-4 lg:pl-0 gap-5">
+
+            <!-- TOP GLASS HEADER -->
+            <header class="glass-panel rounded-2xl px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 sticky top-4 z-30">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleSidebar()" class="lg:hidden glass-pill p-2 rounded-xl text-white">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <div>
+                        <h1 id="pageTitle" class="text-lg sm:text-xl font-bold tracking-tight text-white leading-none">Visão Geral</h1>
+                        <p class="text-xs text-white/55 mt-1 hidden sm:block">Monitoramento em tempo real • Stack Java / Spring Boot / MySQL</p>
+                    </div>
+                </div>
+
+                <!-- Busca & Ações -->
+                <div class="flex items-center gap-2.5 flex-1 sm:flex-initial justify-end">
+                    <div class="relative hidden md:block w-64">
+                        <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40"></i>
+                        <input id="globalSearch" type="text" placeholder="Buscar APIs, tabelas..." class="glass-input w-full pl-9 pr-4 py-2 rounded-xl text-xs placeholder:text-white/40">
+                    </div>
+
+                    <span class="hidden xl:inline-flex items-center gap-1.5 glass-pill px-3 py-1.5 rounded-full text-xs font-medium text-emerald-300 border-emerald-400/25">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        Sistema Online
+                    </span>
+
+                    <button onclick="toggleLab()" class="glass-pill px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2 text-white">
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4 text-cyan-400"></i>
+                        <span class="hidden sm:inline">Glass Lab</span>
+                    </button>
+
+                    <button onclick="showToast('3 novos eventos registrados no console Spring Boot.')" class="glass-pill p-2 rounded-xl text-white relative" title="Notificações">
+                        <i data-lucide="bell" class="w-4 h-4"></i>
+                        <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500"></span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- LABORATÓRIO GLASS RETRÁTIL -->
+            <section id="glassLab" class="hidden glass-panel rounded-2xl p-5">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 flex-1">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1.5">
+                                <span class="text-white/80 font-medium">Desfoque (Blur)</span>
+                                <span id="blurVal" class="font-mono text-cyan-300">20px</span>
+                            </div>
+                            <input type="range" id="blurSlider" min="0" max="40" value="20" class="glass-slider">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1.5">
+                                <span class="text-white/80 font-medium">Opacidade do Vidro</span>
+                                <span id="opacityVal" class="font-mono text-cyan-300">0.07</span>
+                            </div>
+                            <input type="range" id="opacitySlider" min="0.02" max="0.24" step="0.01" value="0.07" class="glass-slider">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1.5">
+                                <span class="text-white/80 font-medium">Brilho da Borda</span>
+                                <span id="borderVal" class="font-mono text-cyan-300">0.14</span>
+                            </div>
+                            <input type="range" id="borderSlider" min="0.04" max="0.4" step="0.01" value="0.14" class="glass-slider">
+                        </div>
+                    </div>
+                    <button onclick="copyGlassCss()" class="btn-accent px-4 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 shrink-0">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        Copiar CSS
+                    </button>
+                </div>
+            </section>
+
+            <!-- KPI CARDS ROW -->
+            <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+                <!-- KPI 1 -->
+                <div class="glass-panel glass-panel-hover specular-card rounded-3xl p-5 flex flex-col justify-between">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-white/60">Total de Commits</p>
+                            <h3 class="text-3xl font-extrabold text-white mt-1 tracking-tight">1.284</h3>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300">
+                            <i data-lucide="git-commit-horizontal" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 mt-4">
+                        <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-400/25 px-2 py-0.5 rounded-full">
+                            <i data-lucide="trending-up" class="w-3 h-3"></i> +14%
+                        </span>
+                        <span class="text-xs text-white/50">este mês</span>
+                    </div>
+                </div>
+
+                <!-- KPI 2 -->
+                <div class="glass-panel glass-panel-hover specular-card rounded-3xl p-5 flex flex-col justify-between">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-white/60">APIs Spring Boot Ativas</p>
+                            <h3 class="text-3xl font-extrabold text-white mt-1 tracking-tight">12</h3>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300">
+                            <i data-lucide="cpu" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 mt-4">
+                        <span class="inline-flex items-center gap-1 text-xs font-semibold text-cyan-300 bg-cyan-500/15 border border-cyan-400/25 px-2 py-0.5 rounded-full">
+                            99.8% uptime
+                        </span>
+                        <span class="text-xs text-white/50">endpoints REST</span>
+                    </div>
+                </div>
+
+                <!-- KPI 3 -->
+                <div class="glass-panel glass-panel-hover specular-card rounded-3xl p-5 flex flex-col justify-between">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-white/60">Queries MySQL / dia</p>
+                            <h3 class="text-3xl font-extrabold text-white mt-1 tracking-tight">48.2k</h3>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/30 flex items-center justify-center text-cyan-300">
+                            <i data-lucide="database" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 mt-4">
+                        <span class="inline-flex items-center gap-1 text-xs font-semibold text-amber-300 bg-amber-500/15 border border-amber-400/25 px-2 py-0.5 rounded-full">
+                            18ms
+                        </span>
+                        <span class="text-xs text-white/50">latência média</span>
+                    </div>
+                </div>
+
+                <!-- KPI 4 -->
+                <div class="glass-panel glass-panel-hover specular-card rounded-3xl p-5 flex flex-col justify-between">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-white/60">Projetos em Produção</p>
+                            <h3 class="text-3xl font-extrabold text-white mt-1 tracking-tight">8</h3>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-purple-500/20 border border-purple-400/30 flex items-center justify-center text-purple-300">
+                            <i data-lucide="rocket" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 mt-4">
+                        <span class="inline-flex items-center gap-1 text-xs font-semibold text-purple-300 bg-purple-500/15 border border-purple-400/25 px-2 py-0.5 rounded-full">
+                            +2 novos
+                        </span>
+                        <span class="text-xs text-white/50">no trimestre</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SEÇÃO DE GRÁFICOS (Chart.js) -->
+            <section class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+                <!-- Gráfico Principal: Área/Linha -->
+                <div class="xl:col-span-8 glass-panel rounded-3xl p-6 flex flex-col">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                        <div>
+                            <h2 class="font-bold text-base sm:text-lg text-white">Atividade de Desenvolvimento & Requisições</h2>
+                            <p class="text-xs text-white/55">Volume de requisições às APIs REST e commits enviados</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 bg-black/25 border border-white/10 p-1 rounded-xl self-start">
+                            <button id="btnWeekly" onclick="switchChartPeriod('weekly')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/15 text-white transition">Semanal</button>
+                            <button id="btnMonthly" onclick="switchChartPeriod('monthly')" class="px-3 py-1.5 rounded-lg text-xs font-medium text-white/60 hover:text-white transition">Mensal</button>
+                        </div>
+                    </div>
+                    <div class="relative flex-1 min-h-[260px]">
+                        <canvas id="activityChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Gráfico Donut: Distribuição por Stack -->
+                <div class="xl:col-span-4 glass-panel rounded-3xl p-6 flex flex-col justify-between">
+                    <div>
+                        <h2 class="font-bold text-base sm:text-lg text-white">Distribuição por Stack</h2>
+                        <p class="text-xs text-white/55 mb-4">Proporção de código e design nos projetos</p>
+                    </div>
+                    <div class="relative h-56 flex items-center justify-center">
+                        <canvas id="stackChart"></canvas>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 mt-4 text-xs text-white/75">
+                        <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>Java (38%)</div>
+                        <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>Spring Boot (25%)</div>
+                        <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>SQL / MySQL (18%)</div>
+                        <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>HTML/CSS/JS (11%)</div>
+                        <div class="flex items-center gap-2 col-span-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>CorelDRAW / UI (8%)</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TABELA DE PROJETOS & SERVIÇOS -->
+            <section class="glass-panel rounded-3xl p-6">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+                    <div>
+                        <h2 class="font-bold text-lg text-white">Projetos & Serviços Recentes</h2>
+                        <p class="text-xs text-white/55">Acompanhe o status de deploy, cobertura e stack utilizada</p>
+                    </div>
+                    <!-- Filtros -->
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="filterProjects('todos', this)" class="filter-pill glass-pill active px-3.5 py-1.5 rounded-full text-xs font-medium">Todos</button>
+                        <button onclick="filterProjects('backend', this)" class="filter-pill glass-pill px-3.5 py-1.5 rounded-full text-xs font-medium">Backend</button>
+                        <button onclick="filterProjects('database', this)" class="filter-pill glass-pill px-3.5 py-1.5 rounded-full text-xs font-medium">Banco de Dados</button>
+                        <button onclick="filterProjects('design', this)" class="filter-pill glass-pill px-3.5 py-1.5 rounded-full text-xs font-medium">Design</button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[680px]">
+                        <thead>
+                            <tr class="text-[11px] font-semibold uppercase tracking-wider text-white/45 border-b border-white/10">
+                                <th class="pb-3 pr-4">Projeto / Serviço</th>
+                                <th class="pb-3 px-4">Stack</th>
+                                <th class="pb-3 px-4">Status</th>
+                                <th class="pb-3 px-4">Progresso</th>
+                                <th class="pb-3 pl-4 text-right">Última Atualização</th>
+                            </tr>
+                        </thead>
+                        <tbody id="projectsTableBody" class="divide-y divide-white/5 text-sm">
+                            <!-- Inserido via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- BOTTOM SPLIT: LOGS & MONITORAMENTO RÁPIDO -->
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 pb-4">
+                <!-- Logs & Eventos Recentes -->
+                <div class="lg:col-span-7 glass-panel rounded-3xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="font-bold text-lg text-white flex items-center gap-2">
+                            <i data-lucide="terminal" class="w-5 h-5 text-cyan-400"></i>
+                            Logs & Eventos Recentes
+                        </h2>
+                        <span class="text-[11px] font-mono text-white/45">tempo real</span>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="flex items-start gap-3 bg-black/20 border border-white/5 rounded-2xl p-3.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 mt-1.5 shrink-0"></span>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm text-white/90 font-medium">Suite Postman executada: 24/24 testes passaram</p>
+                                <p class="text-xs text-white/50 font-mono mt-0.5">GET /api/v1/pedidos • 200 OK • 42ms</p>
+                            </div>
+                            <span class="text-[11px] text-white/40 font-mono shrink-0">há 4 min</span>
+                        </div>
+                        <div class="flex items-start gap-3 bg-black/20 border border-white/5 rounded-2xl p-3.5">
+                            <span class="w-2 h-2 rounded-full bg-cyan-400 mt-1.5 shrink-0"></span>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm text-white/90 font-medium">Migration Hibernate aplicada no MySQL</p>
+                                <p class="text-xs text-white/50 font-mono mt-0.5">V12__add_index_clientes.sql</p>
+                            </div>
+                            <span class="text-[11px] text-white/40 font-mono shrink-0">há 28 min</span>
+                        </div>
+                        <div class="flex items-start gap-3 bg-black/20 border border-white/5 rounded-2xl p-3.5">
+                            <span class="w-2 h-2 rounded-full bg-indigo-400 mt-1.5 shrink-0"></span>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm text-white/90 font-medium">git push origin main em <span class="font-mono text-indigo-300">sjr012/api-gestao</span></p>
+                                <p class="text-xs text-white/50 font-mono mt-0.5">feat: validação de DTO com Bean Validation</p>
+                            </div>
+                            <span class="text-[11px] text-white/40 font-mono shrink-0">há 1 hora</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Monitoramento Rápido -->
+                <div class="lg:col-span-5 glass-panel rounded-3xl p-6 flex flex-col justify-between gap-5">
+                    <div>
+                        <h2 class="font-bold text-lg text-white flex items-center gap-2 mb-4">
+                            <i data-lucide="activity" class="w-5 h-5 text-purple-400"></i>
+                            Monitoramento Rápido
+                        </h2>
+                        <div class="space-y-2.5">
+                            <div class="flex items-center justify-between bg-black/20 border border-white/5 rounded-2xl px-4 py-2.5">
+                                <span class="text-sm text-white/85">Cache Redis</span>
+                                <button onclick="toggleSwitch(this, 'Cache Redis')" data-on="true" class="w-11 h-6 rounded-full bg-cyan-500/80 border border-white/20 p-0.5 transition">
+                                    <span class="block w-4.5 h-4.5 w-[18px] h-[18px] rounded-full bg-white shadow transform translate-x-5 transition"></span>
+                                </button>
+                            </div>
+                            <div class="flex items-center justify-between bg-black/20 border border-white/5 rounded-2xl px-4 py-2.5">
+                                <span class="text-sm text-white/85">Backup Automático MySQL</span>
+                                <button onclick="toggleSwitch(this, 'Backup MySQL')" data-on="true" class="w-11 h-6 rounded-full bg-cyan-500/80 border border-white/20 p-0.5 transition">
+                                    <span class="block w-[18px] h-[18px] rounded-full bg-white shadow transform translate-x-5 transition"></span>
+                                </button>
+                            </div>
+                            <div class="flex items-center justify-between bg-black/20 border border-white/5 rounded-2xl px-4 py-2.5">
+                                <span class="text-sm text-white/85">Logs Debug (SQL Show)</span>
+                                <button onclick="toggleSwitch(this, 'Logs Debug')" data-on="false" class="w-11 h-6 rounded-full bg-white/15 border border-white/15 p-0.5 transition">
+                                    <span class="block w-[18px] h-[18px] rounded-full bg-white shadow transform translate-x-0 transition"></span>
+                                </button>
+                            </div>
+                            <div class="flex items-center justify-between bg-black/20 border border-white/5 rounded-2xl px-4 py-2.5">
+                                <span class="text-sm text-white/85">Modo Manutenção</span>
+                                <button onclick="toggleSwitch(this, 'Modo Manutenção')" data-on="false" class="w-11 h-6 rounded-full bg-white/15 border border-white/15 p-0.5 transition">
+                                    <span class="block w-[18px] h-[18px] rounded-full bg-white shadow transform translate-x-0 transition"></span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recursos CPU / RAM -->
+                    <div class="space-y-3 pt-4 border-t border-white/10">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-white/70">Uso de CPU (JVM)</span>
+                                <span class="font-mono text-cyan-300">34%</span>
+                            </div>
+                            <div class="h-2 rounded-full bg-white/10 overflow-hidden">
+                                <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-400" style="width: 34%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-white/70">Memória RAM Alocada</span>
+                                <span class="font-mono text-purple-300">62%</span>
+                            </div>
+                            <div class="h-2 rounded-full bg-white/10 overflow-hidden">
+                                <div class="h-full rounded-full bg-gradient-to-r from-purple-500 to-pink-400" style="width: 62%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 glass-panel rounded-2xl px-4 py-3 flex items-center gap-3 shadow-2xl border-cyan-400/40 transform translate-y-24 opacity-0 pointer-events-none transition-all duration-300 max-w-sm">
+        <div class="w-8 h-8 rounded-xl bg-cyan-500/20 flex items-center justify-center text-cyan-300 shrink-0">
+            <i data-lucide="check" class="w-4 h-4"></i>
+        </div>
+        <p id="toastMsg" class="text-sm text-white font-medium"></p>
+    </div>
+
+    <script>
+        // Inicializar ícones Lucide
+        lucide.createIcons();
+
+        const root = document.documentElement;
+
+        // Controle Sidebar Mobile
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
+        }
+
+        // Navegação Ativa
+        function setActiveNav(btn, title) {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('pageTitle').textContent = title;
+            if (window.innerWidth < 1024) toggleSidebar();
+            showToast(`Visualizando seção: ${title}`);
+        }
+
+        // Laboratório Glass
+        function toggleLab() {
+            document.getElementById('glassLab').classList.toggle('hidden');
+        }
+
+        const blurSlider = document.getElementById('blurSlider');
+        const opacitySlider = document.getElementById('opacitySlider');
+        const borderSlider = document.getElementById('borderSlider');
+
+        function updateGlass() {
+            root.style.setProperty('--glass-blur', blurSlider.value + 'px');
+            root.style.setProperty('--glass-opacity', opacitySlider.value);
+            root.style.setProperty('--glass-border-opacity', borderSlider.value);
+            document.getElementById('blurVal').textContent = blurSlider.value + 'px';
+            document.getElementById('opacityVal').textContent = opacitySlider.value;
+            document.getElementById('borderVal').textContent = borderSlider.value;
+        }
+        blurSlider.addEventListener('input', updateGlass);
+        opacitySlider.addEventListener('input', updateGlass);
+        borderSlider.addEventListener('input', updateGlass);
+
+        function copyGlassCss() {
+            const css = `.glass-panel {\n  background: rgba(255, 255, 255, ${opacitySlider.value});\n  backdrop-filter: blur(${blurSlider.value}px) saturate(145%);\n  border: 1px solid rgba(255, 255, 255, ${borderSlider.value});\n  border-radius: 24px;\n}`;
+            const ta = document.createElement('textarea');
+            ta.value = css;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('CSS Glassmorphism copiado!');
+        }
+
+        // Presets de Tema
+        const presets = {
+            cyber: { a1: '#6366f1', a2: '#06b6d4', a3: '#a855f7', glow: 'rgba(99, 102, 241, 0.35)' },
+            emerald: { a1: '#10b981', a2: '#14b8a6', a3: '#0ea5e9', glow: 'rgba(16, 185, 129, 0.35)' },
+            sunset: { a1: '#f43f5e', a2: '#f59e0b', a3: '#9333ea', glow: 'rgba(244, 63, 94, 0.35)' },
+            frost: { a1: '#64748b', a2: '#94a3b8', a3: '#334155', glow: 'rgba(148, 163, 184, 0.25)' }
+        };
+
+        function applyPreset(name) {
+            const p = presets[name];
+            if (!p) return;
+            root.style.setProperty('--accent-1', p.a1);
+            root.style.setProperty('--accent-2', p.a2);
+            root.style.setProperty('--accent-3', p.a3);
+            root.style.setProperty('--accent-glow', p.glow);
+            if (activityChart) {
+                activityChart.data.datasets[0].borderColor = p.a2;
+                activityChart.data.datasets[0].backgroundColor = p.a2 + '28';
+                activityChart.data.datasets[1].borderColor = p.a1;
+                activityChart.update();
+            }
+            showToast(`Tema alterado para ${name.toUpperCase()}!`);
+        }
+
+        // Toast
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.remove('translate-y-24', 'opacity-0', 'pointer-events-none');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0', 'pointer-events-none');
+            }, 3000);
+        }
+
+        // Toggle Switches
+        function toggleSwitch(btn, label) {
+            const isOn = btn.dataset.on === 'true';
+            const next = !isOn;
+            btn.dataset.on = String(next);
+            const thumb = btn.querySelector('span');
+            if (next) {
+                btn.classList.add('bg-cyan-500/80');
+                btn.classList.remove('bg-white/15');
+                thumb.classList.add('translate-x-5');
+                thumb.classList.remove('translate-x-0');
+            } else {
+                btn.classList.remove('bg-cyan-500/80');
+                btn.classList.add('bg-white/15');
+                thumb.classList.remove('translate-x-5');
+                thumb.classList.add('translate-x-0');
+            }
+            showToast(`${label} ${next ? 'ativado' : 'desativado'}.`);
+        }
+
+        // Dados e Renderização da Tabela de Projetos
+        const projects = [
+            { name: 'API Gestão de Pedidos', category: 'backend', stack: ['Java', 'Spring Boot', 'JPA'], status: 'Online', progress: 100, updated: 'há 12 min' },
+            { name: 'Schema ERP MySQL', category: 'database', stack: ['MySQL', 'Hibernate'], status: 'Online', progress: 96, updated: 'há 2 horas' },
+            { name: 'Auth Service JWT', category: 'backend', stack: ['Spring Security', 'Java'], status: 'Em Build', progress: 74, updated: 'há 35 min' },
+            { name: 'Identidade Visual SJR012', category: 'design', stack: ['CorelDRAW', 'UI Glass'], status: 'Revisão', progress: 85, updated: 'ontem' },
+            { name: 'Relatórios & Queries BI', category: 'database', stack: ['MySQL', 'Workbench'], status: 'Online', progress: 100, updated: 'há 3 dias' }
+        ];
+
+        function statusBadge(status) {
+            if (status === 'Online') return 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25';
+            if (status === 'Em Build') return 'bg-amber-500/15 text-amber-300 border-amber-400/25';
+            return 'bg-purple-500/15 text-purple-300 border-purple-400/25';
+        }
+
+        function renderProjects(list) {
+            const tbody = document.getElementById('projectsTableBody');
+            tbody.innerHTML = list.map(p => `
+                <tr class="hover:bg-white/5 transition">
+                    <td class="py-3.5 pr-4 font-semibold text-white">${p.name}</td>
+                    <td class="py-3.5 px-4">
+                        <div class="flex flex-wrap gap-1.5">
+                            ${p.stack.map(t => `<span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-white/10 text-white/80">${t}</span>`).join('')}
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-4">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${statusBadge(p.status)}">${p.status}</span>
+                    </td>
+                    <td class="py-3.5 px-4 w-44">
+                        <div class="flex items-center gap-2">
+                            <div class="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                                <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-400" style="width: ${p.progress}%"></div>
+                            </div>
+                            <span class="text-xs font-mono text-white/60">${p.progress}%</span>
+                        </div>
+                    </td>
+                    <td class="py-3.5 pl-4 text-right text-xs font-mono text-white/50">${p.updated}</td>
+                </tr>
+            `).join('');
+        }
+
+        function filterProjects(category, btn) {
+            document.querySelectorAll('.filter-pill').forEach(el => el.classList.remove('active'));
+            btn.classList.add('active');
+            const filtered = category === 'todos' ? projects : projects.filter(p => p.category === category);
+            renderProjects(filtered);
+        }
+
+        renderProjects(projects);
+
+        // Busca rápida na tabela
+        document.getElementById('globalSearch').addEventListener('input', (e) => {
+            const q = e.target.value.toLowerCase();
+            renderProjects(projects.filter(p => p.name.toLowerCase().includes(q) || p.stack.some(s => s.toLowerCase().includes(q))));
+        });
+
+        // Gráficos Chart.js
+        const ctxActivity = document.getElementById('activityChart').getContext('2d');
+        const chartDatasets = {
+            weekly: {
+                labels: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
+                requests: [6200, 7400, 6900, 8800, 9500, 5100, 4300],
+                commits: [14, 22, 18, 29, 34, 12, 9]
+            },
+            monthly: {
+                labels: ['Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
+                requests: [28000, 34500, 39200, 42100, 45800, 48200],
+                commits: [142, 186, 210, 198, 245, 303]
+            }
+        };
+
+        const activityChart = new Chart(ctxActivity, {
+            type: 'line',
+            data: {
+                labels: chartDatasets.weekly.labels,
+                datasets: [
+                    {
+                        label: 'Requisições API',
+                        data: chartDatasets.weekly.requests,
+                        borderColor: '#06b6d4',
+                        backgroundColor: 'rgba(6, 182, 212, 0.16)',
+                        borderWidth: 2.5,
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 3,
+                        pointHoverRadius: 6
+                    },
+                    {
+                        label: 'Commits (x200)',
+                        data: chartDatasets.weekly.commits.map(c => c * 200),
+                        borderColor: '#6366f1',
+                        backgroundColor: 'transparent',
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        tension: 0.4,
+                        pointRadius: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: 'rgba(255,255,255,0.75)', font: { family: 'Inter', size: 12 } } }
+                },
+                scales: {
+                    x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: 'rgba(255,255,255,0.6)' } },
+                    y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: 'rgba(255,255,255,0.6)' } }
+                }
+            }
+        });
+
+        function switchChartPeriod(period) {
+            const btnW = document.getElementById('btnWeekly');
+            const btnM = document.getElementById('btnMonthly');
+            if (period === 'weekly') {
+                btnW.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/15 text-white transition';
+                btnM.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-white/60 hover:text-white transition';
+            } else {
+                btnM.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/15 text-white transition';
+                btnW.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-white/60 hover:text-white transition';
+            }
+            const d = chartDatasets[period];
+            activityChart.data.labels = d.labels;
+            activityChart.data.datasets[0].data = d.requests;
+            activityChart.data.datasets[1].data = d.commits.map(c => c * 200);
+            activityChart.update();
+        }
+
+        // Donut Chart: Stack
+        const ctxStack = document.getElementById('stackChart').getContext('2d');
+        new Chart(ctxStack, {
+            type: 'doughnut',
+            data: {
+                labels: ['Java', 'Spring Boot', 'SQL / MySQL', 'HTML/CSS/JS', 'CorelDRAW / UI'],
+                datasets: [{
+                    data: [38, 25, 18, 11, 8],
+                    backgroundColor: ['#6366f1', '#34d399', '#22d3ee', '#c084fc', '#fbbf24'],
+                    borderWidth: 0,
+                    hoverOffset: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '72%',
+                plugins: { legend: { display: false } }
+            }
+        });
+
+        // Efeito Especular nos KPI Cards
+        document.querySelectorAll('.specular-card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+                card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+            });
+        });
+    </script>
+</body>
+</html>

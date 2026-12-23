@@ -319,9 +319,6 @@ const StatusBadge = ({ status, theme }) => {
     );
 };
 
-const STATUS_ABERTOS = ["ABERTA", "EM_ANDAMENTO", "AGUARDANDO_PECA"];
-const STATUS_FECHADOS = ["FECHADA", "FINALIZADA", "ENTREGUE"];
-
     const salvarOrdem = async () => {
 
         if (salvando) return;
@@ -838,9 +835,6 @@ const STATUS_FECHADOS = ["FECHADA", "FINALIZADA", "ENTREGUE"];
         return cfg.label;
     };
 
-    const STATUS_ABERTOS = ["ABERTA", "EM_ANDAMENTO", "AGUARDANDO_PECA"];
-    const STATUS_FECHADOS = ["FECHADA", "FINALIZADA", "ENTREGUE"];
-
     const ordensFiltradas = ordens
         .filter((ordem) => {
             const textoBusca = busca.toLowerCase();
@@ -988,9 +982,6 @@ const STATUS_FECHADOS = ["FECHADA", "FINALIZADA", "ENTREGUE"];
                     </p>
                 )}
 
-                {ordens.length === 0 ? (
-                    <p>Nenhuma ordem cadastrada.</p>
-                ) : (
                 {ordens.length === 0 ? (
                     <EmptyState icon={<Icons.FileText />} title="Nenhuma ordem cadastrada" desc="Comece criando sua primeira ordem de serviço." theme={theme} />
                 ) : (
